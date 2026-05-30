@@ -1,19 +1,38 @@
 #!/usr/bin/env python3
 """
 Logger — Personal Daily Log App
-Run:  python app.py
-Open: http://localhost:5000
+================================
+A local, single-user daily journal.  Entries live in a SQLite database
+(logger.db) and are served by a Flask backend to a single-page frontend
+(templates/index.html).
+
+Run:   python app.py [--port PORT]   (defaults to 8080)
+Open:  http://localhost:8080
 """
 import os
+import re
 import sqlite3
-from datetime import datetime, date
+from datetime import datetime, date, timedelta
 from flask import Flask, render_template, request, jsonify
+
+_DAY_NAMES = {
+    'sunday': '0', 'monday': '1', 'tuesday': '2', 'wednesday': '3',
+    'thursday': '4', 'friday': '5', 'saturday': '6',
+    'sun': '0', 'mon': '1', 'tue': '2', 'wed': '3',
+    'thu': '4', 'fri': '5', 'sat': '6',
+}
+_MONTH_NAMES = {
+    'january': '01', 'february': '02', 'march': '03', 'april': '04',
+    'may': '05', 'june': '06', 'july': '07', 'august': '08',
+    'september': '09', 'october': '10', 'november': '11', 'december': '12',
+    'jan': '01', 'feb': '02', 'mar': '03', 'apr': '04',
+    'jun': '06', 'jul': '07', 'aug': '08', 'sep': '09',
+    'oct': '10', 'nov': '11', 'dec': '12',
+}
 
 app = Flask(__name__)
 DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'logger.db')
 
-
-# ── Database ──────────────────────────────────────────────────────────────────
 
 def get_db():
     conn = sqlite3.connect(DB_PATH)
@@ -25,7 +44,7 @@ def init_db():
     conn = get_db()
     conn.execute('''
         CREATE TABLE IF NOT EXISTS entries (
-            date        TEXT PRIMARY KEY,   -- YYYY-MM-DD
+            date        TEXT PRIMARY KEY,
             log         TEXT,
             breakfast   TEXT,
             lunch       TEXT,
@@ -41,11 +60,49 @@ def init_db():
             updated_at  TEXT
         )
     ''')
+    conn.execute('''
+        CREATE TABLE IF NOT EXISTS phases (
+            id         INTEGER PRIMARY KEY AUTOINCREMENT,
+            name       TEXT NOT NULL,
+            start_date TEXT NOT NULL,
+            end_date   TEXT,
+            color      TEXT DEFAULT '#5B7FA6'
+        )
+    ''')
+    if not conn.execute("SELECT id FROM phases WHERE name = 'College'").fetchone():
+        conn.execute(
+            "INSERT INTO phases (name, start_date, end_date, color) VALUES (?,?,?,?)",
+            ('College', '2012-09-08', '2016-08-01', '#5B7FA6')
+        )
     conn.commit()
     conn.close()
 
 
-# ── Routes ────────────────────────────────────────────────────────────────────
+def _valid_date(s):
+    try:
+        datetime.strptime(str(s), '%Y-%m-%d')
+        return True
+    except (ValueError, TypeError):
+        return False
+
+
+def _validate_phase(d):
+    name = (d.get('name') or '').strip()
+    if not name:
+        return False, 'name is required'
+    start = d.get('start_date') or ''
+    if not start:
+        return False, 'start_date is required'
+    if not _valid_date(start):
+        return False, 'start_date must be a valid YYYY-MM-DD date'
+    end = d.get('end_date') or None
+    if end is not None:
+        if not _valid_date(end):
+            return False, 'end_date must be a valid YYYY-MM-DD date'
+        if end <= start:
+            return False, 'end_date must be after start_date'
+    return True, None
+
 
 @app.route('/')
 def index():
@@ -54,59 +111,223 @@ def index():
 
 @app.route('/api/entry/<date_str>', methods=['GET'])
 def get_entry(date_str):
+    if not _valid_date(date_str):
+        return jsonify({'error': f'Invalid date: {date_str!r}'}), 400
     conn = get_db()
     row = conn.execute('SELECT * FROM entries WHERE date = ?', (date_str,)).fetchone()
     conn.close()
     return jsonify(dict(row) if row else None)
 
 
-@app.route('/api/entries', methods=['GET'])
-def list_entries():
-    q     = request.args.get('q', '').strip()
-    page  = max(1, int(request.args.get('page', 1)))
-    year  = request.args.get('year', '').strip()
-    limit = 30
-    offset = (page - 1) * limit
+_WS = "' '||char(9)||char(10)||char(13)"
 
-    conditions, params = [], []
+CONTENT_FILTER = (
+    f"(trim(log,{_WS}) != '' "
+    f"OR trim(breakfast,{_WS}) != '' "
+    f"OR trim(lunch,{_WS}) != '' "
+    f"OR trim(dinner,{_WS}) != '' "
+    "OR weight IS NOT NULL "
+    "OR calories IS NOT NULL AND calories != '' "
+    "OR sex = 1 "
+    f"OR trim(workout,{_WS}) != '' "
+    "OR wellness IS NOT NULL AND wellness != '' "
+    "OR (alcohol IS NOT NULL AND alcohol != '' AND alcohol != '0'))"
+)
 
-    if q:
-        conditions.append(
-            "(log LIKE ? OR breakfast LIKE ? OR lunch LIKE ? "
-            "OR dinner LIKE ? OR workout LIKE ? OR alcohol LIKE ?)"
-        )
-        t = f'%{q}%'
-        params.extend([t, t, t, t, t, t])
 
-    if year:
-        conditions.append("substr(date,1,4) = ?")
-        params.append(year)
+def _is_pattern_query(q):
+    q_lower = q.lower().strip()
+    return (q_lower in _DAY_NAMES or q_lower in _MONTH_NAMES or
+            bool(re.match(r'^\d{4}(-\d{2}(-\d{2})?)?$', q.strip())))
 
-    where = ('WHERE ' + ' AND '.join(conditions)) if conditions else ''
+
+def _search_with_empty(q, limit, today_str, after=None, before=None):
+    q_lower   = q.lower().strip()
+    day_num   = _DAY_NAMES.get(q_lower)
+    month_num = _MONTH_NAMES.get(q_lower)
 
     conn = get_db()
-    total = conn.execute(f'SELECT COUNT(*) FROM entries {where}', params).fetchone()[0]
-    rows  = conn.execute(
-        f'''SELECT date, wellness,
-               substr(coalesce(log,''), 1, 120) as preview
+    db_rows = conn.execute(
+        "SELECT date, wellness, breakfast, lunch, dinner, weight, calories, workout, sex, "
+        "substr(coalesce(log,''),1,2000) as preview FROM entries ORDER BY date ASC"
+    ).fetchall()
+    min_row = conn.execute("SELECT MIN(date) FROM entries").fetchone()
+    conn.close()
+
+    db_by_date   = {r['date']: dict(r) for r in db_rows}
+    min_date_str = min_row[0] if min_row and min_row[0] else today_str
+
+    t = q.lower()
+    text_match_dates = set()
+    for ds, e in db_by_date.items():
+        fields = [e.get('preview') or '', e.get('breakfast') or '', e.get('lunch') or '',
+                  e.get('dinner') or '', e.get('workout') or '', str(e.get('alcohol') or '')]
+        if any(t in f.lower() for f in fields):
+            text_match_dates.add(ds)
+
+    def day_matches(d):
+        ds = d.isoformat()
+        sqlite_w = str((d.weekday() + 1) % 7)
+        return (
+            (day_num   is not None and sqlite_w == day_num) or
+            (month_num is not None and d.strftime('%m') == month_num) or
+            (q in ds) or
+            (ds in text_match_dates)
+        )
+
+    MAX_SCAN = 366 * 200
+
+    if before:
+        start = datetime.strptime(before, '%Y-%m-%d').date() - timedelta(days=1)
+        results, d, n = [], start, 0
+        while n < MAX_SCAN and len(results) < limit:
+            if day_matches(d):
+                results.append(d.isoformat())
+            d -= timedelta(days=1)
+            n += 1
+    else:
+        scan_from = (datetime.strptime(after, '%Y-%m-%d').date() + timedelta(days=1)
+                     if after else datetime.strptime(min_date_str, '%Y-%m-%d').date())
+        results, d, n = [], scan_from, 0
+        while n < MAX_SCAN and len(results) < limit:
+            if day_matches(d):
+                results.append(d.isoformat())
+            d += timedelta(days=1)
+            n += 1
+
+    has_more = len(results) == limit
+
+    entries = []
+    for ds in results:
+        if ds in db_by_date:
+            entries.append(db_by_date[ds])
+        else:
+            entries.append({'date': ds, 'wellness': None, 'breakfast': None,
+                            'lunch': None, 'dinner': None, 'weight': None,
+                            'calories': None, 'workout': None, 'sex': 0, 'preview': ''})
+
+    return jsonify({'entries': entries, 'has_more': has_more})
+
+
+@app.route('/api/entries', methods=['GET'])
+def list_entries():
+    q            = request.args.get('q', '').strip()
+    before       = request.args.get('before', '').strip()
+    after        = request.args.get('after',  '').strip()
+    content_only = request.args.get('content_only', '').strip()
+    show_empty   = request.args.get('show_empty', '').strip()
+    today_str    = date.today().isoformat()
+
+    if q and show_empty:
+        lim = min(int(request.args.get('limit', 31)), 200)
+        return _search_with_empty(q, lim, today_str,
+                                  after=after or None, before=before or None)
+
+    limit        = 50000 if q else min(int(request.args.get('limit', 25)), 500)
+
+    conditions = [] if (after or q) else ['date <= ?']
+    params     = [] if (after or q) else [today_str]
+
+    if content_only:
+        conditions.append(CONTENT_FILTER)
+
+    if q:
+        q_lower = q.lower().strip()
+        date_clauses, date_params = [], []
+
+        if q_lower in _DAY_NAMES:
+            date_clauses.append("strftime('%w', date) = ?")
+            date_params.append(_DAY_NAMES[q_lower])
+        if q_lower in _MONTH_NAMES:
+            date_clauses.append("strftime('%m', date) = ?")
+            date_params.append(_MONTH_NAMES[q_lower])
+        date_clauses.append("date LIKE ?")
+        date_params.append(f'%{q}%')
+
+        text_clause = (
+            "log LIKE ? OR breakfast LIKE ? OR lunch LIKE ? "
+            "OR dinner LIKE ? OR workout LIKE ? OR alcohol LIKE ?"
+        )
+        t = f'%{q}%'
+        conditions.append(f"({' OR '.join(date_clauses)} OR {text_clause})")
+        params.extend(date_params + [t, t, t, t, t, t])
+
+    if before:
+        conditions.append('date < ?')
+        params.append(before)
+    if after:
+        conditions.append('date >= ?')
+        params.append(after)
+
+    where = ('WHERE ' + ' AND '.join(conditions)) if conditions else ''
+    order = 'ASC' if (after and not before) or (q and not before) else 'DESC'
+
+    conn = get_db()
+    rows = conn.execute(
+        f'''SELECT date, wellness, breakfast, lunch, dinner,
+               weight, calories, workout, sex,
+               substr(coalesce(log,''), 1, 2000) as preview
             FROM entries {where}
-            ORDER BY date DESC LIMIT ? OFFSET ?''',
-        params + [limit, offset]
+            ORDER BY date {order} LIMIT ?''',
+        params + [limit]
     ).fetchall()
     conn.close()
 
-    return jsonify({
-        'entries': [dict(r) for r in rows],
-        'total':   total,
-        'page':    page,
-        'pages':   max(1, (total + limit - 1) // limit),
-    })
+    entries = [dict(r) for r in rows]
+    return jsonify({'entries': entries, 'has_more': len(entries) == limit})
+
+
+@app.route('/api/calendar')
+def get_calendar():
+    conn = get_db()
+    rows = conn.execute(
+        f"SELECT substr(date,1,7) AS ym, COUNT(*) AS cnt "
+        f"FROM entries WHERE {CONTENT_FILTER} "
+        f"GROUP BY ym ORDER BY ym"
+    ).fetchall()
+    conn.close()
+
+    cal = {}
+    for row in rows:
+        y, m = row['ym'].split('-')
+        cal.setdefault(y, {})[m] = row['cnt']
+
+    conn2 = get_db()
+    min_row = conn2.execute("SELECT MIN(date) FROM entries").fetchone()
+    conn2.close()
+    min_date = min_row[0] if min_row and min_row[0] else date.today().isoformat()
+
+    return jsonify({'cal': cal, 'min_date': min_date})
+
+
+@app.route('/api/entries/bulk')
+def bulk_entries():
+    from_date = request.args.get('from', '')
+    to_date   = request.args.get('to',   '')
+    if not from_date or not to_date:
+        return jsonify([])
+    conn = get_db()
+    rows = conn.execute(
+        "SELECT date, wellness, breakfast, lunch, dinner, weight, calories, workout, sex, alcohol, "
+        "substr(coalesce(log,''),1,2000) as preview FROM entries "
+        "WHERE date >= ? AND date <= ? ORDER BY date ASC",
+        [from_date, to_date]
+    ).fetchall()
+    conn.close()
+    return jsonify([dict(r) for r in rows])
 
 
 @app.route('/api/entry/<date_str>', methods=['PUT', 'POST'])
 def upsert_entry(date_str):
+    if not _valid_date(date_str):
+        return jsonify({'error': f'Invalid date: {date_str!r}'}), 400
     d   = request.get_json() or {}
     now = datetime.now().isoformat()
+
+    try:
+        weight = float(d['weight']) if d.get('weight') else None
+    except (ValueError, TypeError):
+        return jsonify({'error': 'weight must be a number'}), 400
 
     conn = get_db()
     existing = conn.execute(
@@ -126,7 +347,7 @@ def upsert_entry(date_str):
         d.get('lunch')     or None,
         d.get('dinner')    or None,
         d.get('alcohol')   or None,
-        float(d['weight']) if d.get('weight') else None,
+        weight,
         d.get('calories')  or None,
         1 if d.get('sex') else 0,
         d.get('workout')   or None,
@@ -141,6 +362,8 @@ def upsert_entry(date_str):
 
 @app.route('/api/entry/<date_str>', methods=['DELETE'])
 def delete_entry(date_str):
+    if not _valid_date(date_str):
+        return jsonify({'error': f'Invalid date: {date_str!r}'}), 400
     conn = get_db()
     conn.execute('DELETE FROM entries WHERE date = ?', (date_str,))
     conn.commit()
@@ -150,22 +373,69 @@ def delete_entry(date_str):
 
 @app.route('/api/nearby')
 def get_nearby():
-    """Return the nearest filled entries before and after a given date."""
     d = request.args.get('date', date.today().isoformat())
     conn = get_db()
     prev = conn.execute(
-        "SELECT date FROM entries WHERE date < ? AND log IS NOT NULL AND log != '' "
-        "ORDER BY date DESC LIMIT 1", (d,)
+        "SELECT date FROM entries WHERE date < ? ORDER BY date DESC LIMIT 1", (d,)
     ).fetchone()
     nxt = conn.execute(
-        "SELECT date FROM entries WHERE date > ? AND log IS NOT NULL AND log != '' "
-        "ORDER BY date ASC LIMIT 1", (d,)
+        "SELECT date FROM entries WHERE date > ? ORDER BY date ASC LIMIT 1", (d,)
     ).fetchone()
     conn.close()
     return jsonify({
         'prev': prev['date'] if prev else None,
         'next': nxt['date']  if nxt  else None,
     })
+
+
+@app.route('/api/phases')
+def list_phases():
+    conn = get_db()
+    rows = conn.execute('SELECT * FROM phases ORDER BY start_date').fetchall()
+    conn.close()
+    return jsonify([dict(r) for r in rows])
+
+
+@app.route('/api/phases', methods=['POST'])
+def create_phase():
+    d = request.get_json() or {}
+    ok, err = _validate_phase(d)
+    if not ok:
+        return jsonify({'error': err}), 400
+    conn = get_db()
+    conn.execute(
+        'INSERT INTO phases (name, start_date, end_date, color) VALUES (?,?,?,?)',
+        (d['name'].strip(), d['start_date'], d.get('end_date') or None, d.get('color', '#5B7FA6'))
+    )
+    conn.commit()
+    conn.close()
+    return jsonify({'ok': True})
+
+
+@app.route('/api/phases/<int:phase_id>', methods=['PUT'])
+def update_phase(phase_id):
+    d = request.get_json() or {}
+    ok, err = _validate_phase(d)
+    if not ok:
+        return jsonify({'error': err}), 400
+    conn = get_db()
+    conn.execute(
+        'UPDATE phases SET name=?, start_date=?, end_date=?, color=? WHERE id=?',
+        (d['name'].strip(), d['start_date'], d.get('end_date') or None,
+         d.get('color', '#5B7FA6'), phase_id)
+    )
+    conn.commit()
+    conn.close()
+    return jsonify({'ok': True})
+
+
+@app.route('/api/phases/<int:phase_id>', methods=['DELETE'])
+def delete_phase(phase_id):
+    conn = get_db()
+    conn.execute('DELETE FROM phases WHERE id = ?', (phase_id,))
+    conn.commit()
+    conn.close()
+    return jsonify({'ok': True})
 
 
 @app.route('/api/stats')
@@ -184,9 +454,12 @@ def get_stats():
     return jsonify({'total': total, 'years': years})
 
 
-# ── Run ───────────────────────────────────────────────────────────────────────
-
 if __name__ == '__main__':
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--port', type=int,
+                        default=int(__import__('os').environ.get('PORT', 8080)))
+    args = parser.parse_args()
     init_db()
-    print('\n\033[1;33m 🗒️  Logger\033[0m is running → \033[4mhttp://localhost:8080\033[0m\n')
-    app.run(debug=True, port=8080)
+    print(f'\n\033[1;33m 🗒️  Logger\033[0m is running → \033[4mhttp://localhost:{args.port}\033[0m\n')
+    app.run(debug=True, port=args.port)

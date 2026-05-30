@@ -5,9 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Logger</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;1,400;1,500&family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Lora:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Raleway:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    /* ── Tokens ───────────────────────────────────────────────────────── */
     :root {
       --bg:          #F4EFE4;
       --bg2:         #EDE7D9;
@@ -17,140 +16,33 @@
       --sb-text:     #D6C8B4;
       --sb-muted:    #7A6A58;
       --sb-border:   #312820;
-
       --text:        #1A1208;
       --text2:       #5C4E3C;
       --muted:       #9A8878;
       --border:      #DDD5C2;
-
       --accent:      #C05A20;
       --accent-dim:  #9C4418;
       --accent-bg:   #FDF0E6;
-
       --good:        #3D7A52;
       --good-bg:     #EAF5EF;
       --meh:         #A07010;
       --meh-bg:      #FBF5E0;
       --bad:         #B03020;
       --bad-bg:      #FAE9E7;
-
       --radius:      6px;
-      --shadow:      0 1px 3px rgba(0,0,0,0.07), 0 1px 2px rgba(0,0,0,0.04);
     }
 
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; overflow: hidden; font-family: 'Lora', Georgia, serif; background: var(--bg); color: var(--text); }
 
-    html, body {
-      height: 100%;
-      overflow: hidden;
-      font-family: 'Lora', Georgia, serif;
-      background: var(--bg);
-      color: var(--text);
-    }
-
-    /* ── Layout shell ─────────────────────────────────────────────────── */
+    /* ── Layout: two columns, full height ─────────────────────────── */
     #shell {
       display: grid;
-      grid-template-rows: 52px 1fr;
-      grid-template-columns: 264px 1fr;
+      grid-template-columns: 200px 1fr;
       height: 100vh;
     }
 
-    /* ── Top bar ──────────────────────────────────────────────────────── */
-    #topbar {
-      grid-column: 1 / -1;
-      background: var(--sidebar-bg);
-      border-bottom: 1px solid var(--sb-border);
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 0 18px;
-    }
-
-    .logo {
-      font-family: 'DM Mono', monospace;
-      font-size: 12px;
-      font-weight: 500;
-      letter-spacing: 0.18em;
-      text-transform: uppercase;
-      color: var(--accent);
-      margin-right: 6px;
-    }
-
-    .nav-btn {
-      width: 30px; height: 30px;
-      background: none;
-      border: 1px solid var(--sb-border);
-      border-radius: var(--radius);
-      color: var(--sb-text);
-      font-size: 15px;
-      cursor: pointer;
-      display: flex; align-items: center; justify-content: center;
-      transition: background 0.12s, border-color 0.12s;
-      flex-shrink: 0;
-    }
-    .nav-btn:hover:not(:disabled) { background: var(--sidebar-row); border-color: #4A3828; }
-    .nav-btn:disabled { opacity: 0.28; cursor: not-allowed; }
-
-    #date-pill {
-      font-family: 'DM Mono', monospace;
-      font-size: 12px;
-      color: var(--sb-text);
-      padding: 5px 12px;
-      border: 1px solid var(--sb-border);
-      border-radius: var(--radius);
-      background: none;
-      cursor: pointer;
-      transition: background 0.12s;
-      white-space: nowrap;
-    }
-    #date-pill:hover { background: var(--sidebar-row); }
-
-    #date-input-hidden {
-      position: fixed; opacity: 0; pointer-events: none; top: -999px;
-    }
-
-    #today-btn {
-      font-family: 'DM Mono', monospace;
-      font-size: 11px;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      color: var(--sb-muted);
-      background: none;
-      border: 1px solid var(--sb-border);
-      border-radius: var(--radius);
-      padding: 5px 10px;
-      cursor: pointer;
-      transition: all 0.12s;
-    }
-    #today-btn:hover { color: var(--sb-text); background: var(--sidebar-row); }
-
-    .topbar-spacer { flex: 1; }
-
-    .search-wrap {
-      position: relative;
-    }
-    #search-input {
-      font-family: 'Lora', serif;
-      font-size: 13px;
-      background: #2A2018;
-      border: 1px solid var(--sb-border);
-      color: var(--sb-text);
-      border-radius: var(--radius);
-      padding: 6px 12px 6px 34px;
-      width: 230px;
-      outline: none;
-      transition: border-color 0.15s, width 0.2s;
-    }
-    #search-input:focus { border-color: var(--accent); width: 270px; }
-    #search-input::placeholder { color: var(--sb-muted); }
-    .search-icon {
-      position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
-      color: var(--sb-muted); font-size: 15px; pointer-events: none;
-      font-style: normal;
-    }
-
-    /* ── Sidebar ──────────────────────────────────────────────────────── */
+    /* ── Sidebar ──────────────────────────────────────────────────── */
     #sidebar {
       background: var(--sidebar-bg);
       border-right: 1px solid var(--sb-border);
@@ -159,480 +51,797 @@
       overflow: hidden;
     }
 
-    .sb-header {
-      padding: 12px 14px 8px;
-      border-bottom: 1px solid var(--sb-border);
+    #sb-logo {
       display: flex;
-      justify-content: space-between;
-      align-items: baseline;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 16px 16px 14px;
+      font-family: 'Great Vibes', cursive;
+      font-size: 38px;
+      font-weight: 400;
+      letter-spacing: 0;
+      text-transform: none;
+      color: #C07828;
+      background: none;
+      border: none;
+      border-bottom: 1px solid var(--sb-border);
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.12s;
+      flex-shrink: 0;
+      line-height: 1;
     }
-    .sb-title {
-      font-family: 'DM Mono', monospace;
-      font-size: 10px;
-      text-transform: uppercase;
-      letter-spacing: 0.12em;
-      color: var(--sb-muted);
-    }
-    .sb-count {
-      font-family: 'DM Mono', monospace;
-      font-size: 10px;
-      color: var(--sb-muted);
-    }
+    #sb-logo:hover { background: var(--sidebar-row); }
+    #sb-logo-icon { flex-shrink: 0; display: block; }
 
-    #entries-list {
+    #sb-filter {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--sb-border);
+      flex-shrink: 0;
+    }
+    .sb-filter-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .sb-filter-label input[type=checkbox] {
+      appearance: none;
+      width: 13px;
+      height: 13px;
+      border: 1.5px solid var(--sb-muted);
+      border-radius: 3px;
+      background: none;
+      cursor: pointer;
+      flex-shrink: 0;
+      position: relative;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .sb-filter-label input[type=checkbox]:checked {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+    .sb-filter-label input[type=checkbox]:checked::after {
+      content: '';
+      position: absolute;
+      left: 2px; top: 0px;
+      width: 5px; height: 8px;
+      border: 2px solid #fff;
+      border-top: none; border-left: none;
+      transform: rotate(45deg);
+    }
+    .sb-filter-text {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      color: var(--sb-muted);
+      transition: color 0.15s;
+    }
+    .sb-filter-label:hover .sb-filter-text { color: var(--sb-text); }
+    .sb-filter-label input[type=checkbox]:checked ~ .sb-filter-text { color: var(--sb-text); }
+
+    #cal-list {
       flex: 1;
       overflow-y: auto;
-      padding: 6px 0;
+      padding: 6px 0 16px;
     }
-    #entries-list::-webkit-scrollbar { width: 3px; }
-    #entries-list::-webkit-scrollbar-thumb { background: #3A2E22; border-radius: 2px; }
+    #cal-list::-webkit-scrollbar { width: 3px; }
+    #cal-list::-webkit-scrollbar-thumb { background: #3A2E22; border-radius: 2px; }
 
-    .entry-row {
+    .cal-year { border-bottom: 1px solid var(--sb-border); }
+    .cal-year-row {
       display: flex;
-      align-items: flex-start;
-      gap: 9px;
-      padding: 8px 14px;
-      border-left: 2px solid transparent;
+      align-items: center;
+      padding: 9px 14px;
       cursor: pointer;
-      transition: background 0.1s, border-color 0.1s;
+      transition: background 0.1s;
+      user-select: none;
     }
-    .entry-row:hover { background: var(--sidebar-row); }
-    .entry-row.active {
-      background: #2E2318;
-      border-left-color: var(--accent);
-    }
-
-    .e-dot {
-      width: 6px; height: 6px;
-      border-radius: 50%;
-      flex-shrink: 0;
-      margin-top: 5px;
-    }
-    .d-good { background: var(--good); }
-    .d-meh  { background: var(--meh); }
-    .d-bad  { background: var(--bad); }
-    .d-none { background: #4A3A2C; }
-
-    .e-meta { flex: 1; min-width: 0; }
-    .e-date {
+    .cal-year-row:hover { background: var(--sidebar-row); }
+    .cal-year-label {
       font-family: 'DM Mono', monospace;
-      font-size: 10.5px;
+      font-size: 13px;
+      font-weight: 500;
       color: var(--sb-text);
-      margin-bottom: 2px;
+      letter-spacing: 0.04em;
     }
-    .e-preview {
-      font-size: 11.5px;
-      font-style: italic;
+    .cal-year-arrow {
+      margin-left: auto;
       color: var(--sb-muted);
-      line-height: 1.45;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      font-size: 11px;
+      transition: transform 0.18s;
     }
+    .cal-year.open .cal-year-arrow { transform: rotate(90deg); }
 
-    .sb-empty {
-      padding: 28px 14px;
-      text-align: center;
-      font-style: italic;
-      font-size: 13px;
-      color: var(--sb-muted);
+    .cal-months {
+      display: none;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 3px;
+      padding: 4px 10px 10px;
     }
+    .cal-year.open .cal-months { display: grid; }
 
-    .sb-footer {
-      padding: 8px 14px;
-      border-top: 1px solid var(--sb-border);
+    .cal-month {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-    }
-    .pg-btn {
-      font-family: 'DM Mono', monospace;
-      font-size: 13px;
-      background: none;
-      border: 1px solid var(--sb-border);
-      color: var(--sb-muted);
-      padding: 2px 9px;
-      border-radius: 4px;
+      justify-content: center;
+      padding: 6px 4px;
+      border-radius: 5px;
       cursor: pointer;
-      transition: all 0.1s;
+      border: 1px solid transparent;
+      transition: background 0.1s;
     }
-    .pg-btn:hover:not(:disabled) { color: var(--sb-text); background: var(--sidebar-row); }
-    .pg-btn:disabled { opacity: 0.25; cursor: not-allowed; }
-    .pg-info { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--sb-muted); }
-
-    /* ── Content ──────────────────────────────────────────────────────── */
-    #content {
-      overflow-y: auto;
-      padding: 36px 52px 52px;
-    }
-    #content::-webkit-scrollbar { width: 5px; }
-    #content::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
-
-    /* ── Entry header ─────────────────────────────────────────────────── */
-    .entry-head { margin-bottom: 26px; }
-
-    .entry-dow {
-      font-family: 'DM Mono', monospace;
-      font-size: 10.5px;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: var(--muted);
-      margin-bottom: 5px;
-    }
-
-    .entry-date-big {
-      font-size: 30px;
-      font-weight: 600;
-      line-height: 1.1;
-      color: var(--text);
-      display: flex;
-      align-items: center;
-      gap: 14px;
-    }
-
-    .new-badge {
+    .cal-month:hover:not(.cal-month-locked) { background: var(--sidebar-row); border-color: var(--sb-border); }
+    .cal-month.active { background: #2E2318; border-color: var(--accent); }
+    .cal-month-empty { opacity: 0.22; }
+    .cal-month-locked { cursor: default; pointer-events: none; }
+    .cal-month-future { opacity: 0.35; cursor: default; pointer-events: none; font-style: italic; }
+    .cal-month-name {
       font-family: 'DM Mono', monospace;
       font-size: 10px;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: var(--accent);
-      background: var(--accent-bg);
-      border: 1px solid #EFD0B8;
-      border-radius: 4px;
-      padding: 3px 9px;
+      color: var(--sb-text);
+      letter-spacing: 0.04em;
     }
 
-    /* ── Form sections ────────────────────────────────────────────────── */
-    .section { margin-bottom: 24px; }
+    /* ── Feed area ────────────────────────────────────────────────── */
+    #feed-area {
+      position: relative;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      scroll-snap-type: none;
+    }
+    #feed-area::-webkit-scrollbar { width: 5px; }
+    #feed-area::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
 
-    .sec-label {
+    /* Floating search — sticky at top of scroll container */
+    #search-float {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      justify-content: flex-end;
+      padding: 14px 20px 0;
+      pointer-events: none;
+      background: none;
+      margin-bottom: -44px;
+    }
+    .search-wrap { position: relative; pointer-events: auto; }
+    #search-input {
+      font-family: 'Lora', serif;
+      font-size: 13px;
+      background: rgba(244,239,228,0.92);
+      backdrop-filter: blur(6px);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 20px;
+      padding: 7px 14px 7px 34px;
+      width: 220px;
+      outline: none;
+      transition: border-color 0.15s, width 0.2s, box-shadow 0.15s;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    }
+    #search-input:focus { border-color: var(--accent); width: 270px; box-shadow: 0 2px 8px rgba(192,90,32,0.12); }
+    #search-input::placeholder { color: var(--muted); }
+    .search-icon {
+      position: absolute; left: 11px; top: 50%; transform: translateY(-50%);
+      color: var(--muted); font-size: 15px; pointer-events: none; font-style: normal;
+    }
+
+    /* Today wrapper */
+    #today-wrapper {
+      position: relative;
+      border: 2.5px solid var(--accent);
+      border-radius: 16px;
+      background: #FEF6EE;
+      box-shadow: 0 0 0 5px rgba(192,90,32,0.07), 0 8px 28px rgba(192,90,32,0.13);
+      padding: 22px 6px 6px;
+    }
+    #today-label {
+      position: absolute;
+      top: 0; left: 50%;
+      transform: translate(-50%, -50%);
+      background: var(--accent);
+      color: #fff;
       font-family: 'DM Mono', monospace;
-      font-size: 9.5px;
-      letter-spacing: 0.14em;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.22em;
       text-transform: uppercase;
-      color: var(--muted);
-      margin-bottom: 8px;
+      padding: 5px 20px;
+      border-radius: 20px;
+      white-space: nowrap;
+      box-shadow: 0 2px 10px rgba(192,90,32,0.35);
+      user-select: none;
     }
 
-    textarea, .text-input {
-      display: block;
-      width: 100%;
+    /* Feed content */
+    #feed-inner {
+      padding: 52px 52px 0;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+
+    #feed { display: flex; flex-direction: column; gap: 28px; max-width: 780px; width: 100%; margin: 0 auto; }
+    /* Empty cards hidden unless show-empty mode is active */
+    .feed-card[data-empty="true"] { display: none; }
+    #feed-area.show-empty .feed-card[data-empty="true"] { display: flex; flex-direction: column; }
+
+    #feed-top-status, #feed-bottom-status {
+      max-width: 780px; width: 100%; margin: 0 auto;
+      text-align: center;
+      font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted);
+      min-height: 18px;
+    }
+    #feed-top-status { margin-bottom: 6px; }
+    #feed-bottom-status { margin-top: 6px; }
+
+    #search-banner {
+      max-width: 780px; width: 100%; margin: 0 auto 10px;
+      display: none;
+      font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted);
+      letter-spacing: 0.04em;
+    }
+
+    /* ── Feed card ────────────────────────────────────────────────── */
+    .feed-card {
+      --card-bc: var(--border);
+      --card-bw: 1.5px;
+      background: var(--card);
+      border: var(--card-bw) solid var(--card-bc);
+      border-radius: 10px;
+      cursor: pointer;
+      transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+      position: relative;
+      min-width: 280px;
+    }
+    .feed-card::before {
+      content: attr(data-dow);
+      position: absolute;
+      top: -20px;
+      left: var(--notch-x, 50%);
+      transform: translateX(-50%);
+      width: calc(100% / 7);
+      height: 20px;
+      background: inherit;
+      border: var(--card-bw) solid var(--card-bc);
+      border-bottom: none;
+      border-radius: 5px 5px 0 0;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: var(--text2);
+    }
+    .feed-card--empty {
+      --card-bc: #E2D9C8;
+      --card-bw: 1px;
+      background: #F5F1E8;
+    }
+    .feed-card--empty::before { color: var(--muted); }
+    .feed-card--empty .entry-date { color: var(--muted); }
+    .feed-card--filled {
+      --card-bc: #B8A48C;
+      --card-bw: 2px;
+      background: var(--card);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+    }
+    .feed-card:hover:not(.expanded) { --card-bc: #C8B8A0; box-shadow: 0 3px 10px rgba(0,0,0,0.07); }
+    .feed-card.expanded { --card-bc: var(--accent); cursor: default; box-shadow: 0 4px 16px rgba(192,90,32,0.12); }
+    .notch-monday { border-top-left-radius: 0; }
+    .notch-monday::before { left: calc(-1 * var(--card-bw)); transform: none; }
+    .notch-sunday { border-top-right-radius: 0; }
+    .notch-sunday::before { left: auto; right: calc(-1 * var(--card-bw)); transform: none; }
+
+    /* ── Phase banner ─────────────────────────────────────────────── */
+    #feed { position: relative; }
+
+    .phase-banner {
+      position: absolute;
+      width: 20px;
+      border-radius: 4px;
+      cursor: pointer;
+      padding: 10px 0;
+      overflow: hidden;
+      transition: opacity 0.15s, filter 0.15s;
+      z-index: 5;
+    }
+    .phase-banner:hover { opacity: 0.88; filter: brightness(1.1); }
+
+    .phase-banner-inner {
+      position: sticky;
+      top: 10px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .phase-banner-label {
+      writing-mode: vertical-lr;
+      text-orientation: upright;
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+      font-weight: 600;
+      color: rgba(255,255,255,0.9);
+      letter-spacing: 0.25em;
+      white-space: nowrap;
+      user-select: none;
+      pointer-events: none;
+    }
+
+    /* ── Phase popup ──────────────────────────────────────────────── */
+    .phase-popup {
+      position: absolute;
       background: var(--card);
       border: 1.5px solid var(--border);
-      border-radius: var(--radius);
-      padding: 11px 13px;
+      border-radius: 10px;
+      box-shadow: 0 8px 28px rgba(0,0,0,0.15);
+      padding: 16px;
+      width: 232px;
+      z-index: 300;
+    }
+    .pp-title {
+      font-family: 'DM Mono', monospace;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text2);
+      margin-bottom: 14px;
+    }
+    .pp-field { margin-bottom: 10px; }
+    .pp-field label {
+      display: block;
+      font-family: 'DM Mono', monospace;
+      font-size: 9px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .pp-opt { font-size: 8px; letter-spacing: 0; text-transform: none; color: var(--muted); }
+    .pp-field input[type=text], .pp-field input[type=date] {
+      width: 100%;
       font-family: 'Lora', serif;
-      font-size: 14.5px;
-      line-height: 1.72;
+      font-size: 13px;
+      background: var(--bg);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 6px 8px;
       color: var(--text);
       outline: none;
       transition: border-color 0.15s;
-      resize: none;
     }
+    .pp-field input:focus { border-color: var(--accent); }
+    .pp-swatches { display: flex; gap: 7px; padding: 3px 0; }
+    .pp-swatch {
+      width: 18px; height: 18px; border-radius: 50%; cursor: pointer;
+      border: 2.5px solid transparent; box-sizing: border-box;
+      transition: transform 0.1s;
+    }
+    .pp-swatch:hover { transform: scale(1.18); }
+    .pp-swatch.sel { border-color: var(--text); transform: scale(1.1); }
+    .pp-actions {
+      display: flex; gap: 6px;
+      margin-top: 14px; padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+    .pp-btn {
+      flex: 1; padding: 7px 0; border-radius: var(--radius);
+      font-family: 'DM Mono', monospace; font-size: 10px;
+      letter-spacing: 0.06em; text-transform: uppercase;
+      cursor: pointer; transition: all 0.15s; border: 1.5px solid var(--border);
+    }
+    .pp-save { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .pp-save:hover { background: var(--accent-dim); border-color: var(--accent-dim); }
+    .pp-cancel { background: none; color: var(--muted); }
+    .pp-cancel:hover { border-color: var(--text2); color: var(--text); }
+    .pp-del { background: none; color: var(--bad); border-color: transparent; flex: 0 0 auto; padding: 7px 10px; }
+    .pp-del:hover { background: var(--bad-bg); border-color: var(--bad); }
+    .pp-err { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--bad); margin-top: 10px; display: none; }
+    .pp-err.show { display: block; }
+
+    .fc-compact { padding: 16px 20px 18px; }
+    .fc-compact-header { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+
+    /* Unified date header — same in both collapsed and expanded */
+    .entry-date { font-size: 22px; font-weight: 600; font-family: 'Lora', serif; color: var(--text); display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .entry-date-today { justify-content: center; width: 100%; }
+
+    .fc-editor-header { cursor: pointer; }
+
+    /* Log preview matches textarea — same font, size, line-height */
+    .fc-preview { font-family: 'Lora', serif; font-size: 15px; line-height: 1.72; color: var(--text); white-space: pre-wrap; }
+    .fc-no-entry { font-family: 'Lora', serif; font-size: 15px; color: var(--muted); }
+    .feed-card.expanded .fc-compact { display: none; }
+
+    /* ── Editor ───────────────────────────────────────────────────── */
+    .fc-editor { padding: 16px 20px 18px; }
+    .fc-editor-header { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 20px; width: 100%; position: relative; }
+    .fc-editor-meta { flex: 1; }
+    .entry-menu { position: relative; margin-left: auto; flex-shrink: 0; }
+    .entry-menu-btn { background: none; border: none; cursor: pointer; font-size: 20px; color: var(--muted); padding: 0 4px; line-height: 1; transition: color 0.15s; }
+    .entry-menu-btn:hover { color: var(--text); }
+    .entry-menu-dropdown { display: none; position: absolute; right: 0; top: 100%; background: var(--card); border: 1.5px solid var(--border); border-radius: var(--radius); box-shadow: 0 4px 12px rgba(0,0,0,0.1); min-width: 140px; z-index: 50; overflow: hidden; }
+    .entry-menu-dropdown.open { display: block; }
+    .entry-menu-item { display: block; width: 100%; padding: 10px 16px; background: none; border: none; font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: 0.06em; text-align: left; cursor: pointer; color: var(--text); transition: background 0.12s; }
+    .entry-menu-item:hover { background: var(--bg2); }
+    .entry-menu-item.danger { color: var(--bad); }
+
+    .section { margin-bottom: 20px; }
+    .sec-label { font-family: 'Lora', serif; font-size: 15px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text2); margin-bottom: 10px; text-align: center; }
+    textarea, .text-input { display: block; width: 100%; background: var(--bg); border: 1.5px solid var(--border); border-radius: var(--radius); padding: 10px 12px; font-family: 'Lora', serif; font-size: 14.5px; line-height: 1.72; color: var(--text); outline: none; transition: border-color 0.15s; resize: none; }
     textarea:focus, .text-input:focus { border-color: var(--accent); }
-    textarea { min-height: 190px; }
-
-    #f-log { font-size: 15px; min-height: 220px; }
-
-    /* ── Food grid ────────────────────────────────────────────────────── */
-    .food-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr 1fr;
-      gap: 14px;
-    }
-    .food-grid textarea { min-height: 75px; font-size: 13.5px; }
-
-    /* ── Stats row ────────────────────────────────────────────────────── */
-    .stats-row {
-      display: grid;
-      grid-template-columns: 1.4fr 1fr 1fr auto;
-      gap: 14px;
-      align-items: end;
-    }
-
+    textarea { min-height: 150px; }
+    .ae-log { font-size: 15px; min-height: 170px; }
+    .food-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+    .food-grid textarea { min-height: 65px; font-size: 13.5px; }
+    .diet-bottom { display: grid; grid-template-columns: 2fr 1fr; gap: 12px; align-items: end; margin-top: 12px; }
+    .health-row  { display: grid; grid-template-columns: 0.45fr 1fr 1.3fr auto; gap: 12px; align-items: start; }
+    .drink-btns { display: flex; gap: 3px; width: 100%; }
+    .drink-btn { flex: 1; height: 36px; border: 1.5px solid var(--border); background: var(--bg); border-radius: var(--radius); font-family: 'DM Mono', monospace; font-size: 10px; cursor: pointer; color: var(--muted); transition: all 0.15s; display: flex; align-items: center; justify-content: center; padding: 0; }
+    .drink-btn:hover { border-color: var(--accent); color: var(--text); }
+    .drink-btn.d-good { background: var(--good-bg); border-color: var(--good); color: var(--good); opacity: 0.45; }
+    .drink-btn.d-meh  { background: var(--meh-bg);  border-color: var(--meh);  color: var(--meh);  opacity: 0.45; }
+    .drink-btn.d-bad  { background: var(--bad-bg);  border-color: var(--bad);  color: var(--bad);  opacity: 0.45; }
+    .drink-btn.d-good.active { opacity: 1; border-color: #1A3A26; border-width: 2px; font-weight: 700; }
+    .drink-btn.d-meh.active  { opacity: 1; border-color: #5A3C00; border-width: 2px; font-weight: 700; }
+    .drink-btn.d-bad.active  { opacity: 1; border-color: #6B1A10; border-width: 2px; font-weight: 700; }
     .fld { display: flex; flex-direction: column; }
-    .fld-label {
-      font-family: 'DM Mono', monospace;
-      font-size: 9.5px;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: var(--muted);
-      margin-bottom: 6px;
-    }
-
-    /* Remove spinner from number input */
-    input[type=number] {
-      -moz-appearance: textfield;
-    }
-    input[type=number]::-webkit-inner-spin-button,
-    input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; }
-
-    /* ── Sex toggle ───────────────────────────────────────────────────── */
-    .sex-wrap {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-    }
+    .fld-label { font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+    input[type=number] { -moz-appearance: textfield; }
+    input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; }
+    .sex-wrap { display: flex; flex-direction: column; align-items: center; }
     .sex-wrap .fld-label { text-align: center; }
-    .sex-toggle {
-      width: 44px; height: 44px;
-      border-radius: var(--radius);
-      border: 1.5px solid var(--border);
-      background: var(--card);
-      font-size: 20px;
-      cursor: pointer;
-      display: flex; align-items: center; justify-content: center;
-      transition: all 0.15s;
-      line-height: 1;
-    }
+    .sex-toggle { width: 44px; height: 44px; border-radius: var(--radius); border: 1.5px solid var(--border); background: var(--bg); font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.15s; line-height: 1; }
     .sex-toggle:hover { border-color: var(--accent); }
-    .sex-toggle.on {
-      background: #FFF0F0;
-      border-color: #E06080;
-    }
-
-    /* ── Activity row ─────────────────────────────────────────────────── */
-    .activity-row {
-      display: grid;
-      grid-template-columns: 2fr auto 1.4fr;
-      gap: 14px;
-      align-items: end;
-    }
-
-    /* ── Wellness toggles ─────────────────────────────────────────────── */
-    .wellness-group {
-      display: flex;
-      flex-direction: column;
-    }
-    .wellness-btns {
-      display: flex;
-      gap: 5px;
-    }
-    .wbtn {
-      flex: 1;
-      height: 44px;
-      border: 1.5px solid var(--border);
-      background: var(--card);
-      border-radius: var(--radius);
-      font-family: 'DM Mono', monospace;
-      font-size: 10.5px;
-      letter-spacing: 0.06em;
-      cursor: pointer;
-      color: var(--muted);
-      transition: all 0.15s;
-    }
+    .sex-toggle.on { background: #FFF0F0; border-color: #E06080; }
+    .activity-row { display: grid; grid-template-columns: 2fr auto; gap: 12px; align-items: end; }
+    .wellness-group { display: flex; flex-direction: column; }
+    .wellness-btns { display: flex; gap: 5px; }
+    .wbtn { flex: 1; height: 44px; border: 1.5px solid var(--border); background: var(--bg); border-radius: var(--radius); font-family: 'DM Mono', monospace; font-size: 10.5px; letter-spacing: 0.06em; cursor: pointer; color: var(--muted); transition: all 0.15s; }
     .wbtn:hover { border-color: var(--accent); color: var(--text); }
     .wbtn.w-good { background: var(--good-bg); border-color: var(--good); color: var(--good); font-weight: 500; }
     .wbtn.w-meh  { background: var(--meh-bg);  border-color: var(--meh);  color: var(--meh);  font-weight: 500; }
     .wbtn.w-bad  { background: var(--bad-bg);  border-color: var(--bad);  color: var(--bad);  font-weight: 500; }
-
-    /* ── Action bar ───────────────────────────────────────────────────── */
-    .action-bar {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding-top: 22px;
-      border-top: 1px solid var(--border);
-      margin-top: 28px;
-    }
-
-    .btn-save {
-      padding: 9px 26px;
-      background: var(--accent);
-      color: #fff;
-      border: none;
-      border-radius: var(--radius);
-      font-family: 'DM Mono', monospace;
-      font-size: 11px;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      cursor: pointer;
-      transition: background 0.15s;
-    }
-    .btn-save:hover { background: var(--accent-dim); }
-
-    .save-msg {
-      font-family: 'DM Mono', monospace;
-      font-size: 11px;
-      opacity: 0;
-      transition: opacity 0.25s;
-    }
+    .action-bar { display: flex; align-items: center; gap: 12px; padding-top: 16px; border-top: 1px solid var(--border); margin-top: 20px; }
+    .save-msg { font-family: 'DM Mono', monospace; font-size: 11px; opacity: 0; transition: opacity 0.3s; color: var(--muted); }
     .save-msg.show { opacity: 1; }
-    .save-msg.ok   { color: var(--good); }
-    .save-msg.err  { color: var(--bad); }
-
-    .btn-del {
-      margin-left: auto;
-      padding: 9px 18px;
-      background: none;
-      border: 1.5px solid var(--border);
-      border-radius: var(--radius);
-      font-family: 'DM Mono', monospace;
-      font-size: 11px;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--muted);
-      cursor: pointer;
-      transition: all 0.15s;
-    }
+    .save-msg.ok  { color: var(--good); }
+    .save-msg.err { color: var(--bad); }
+    .btn-del { margin-left: auto; padding: 9px 18px; background: none; border: 1.5px solid var(--border); border-radius: var(--radius); font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); cursor: pointer; transition: all 0.15s; }
     .btn-del:hover { border-color: var(--bad); color: var(--bad); }
 
-    /* ── Divider ──────────────────────────────────────────────────────── */
-    .rule { height: 1px; background: var(--border); margin-bottom: 24px; }
+    .btn-unlock { background: none; border: 1.5px solid var(--border); border-radius: 6px; padding: 3px 6px; margin: 0; cursor: pointer; color: var(--text); display: flex; align-items: center; flex-shrink: 0; opacity: 0.65; transition: opacity 0.15s, background 0.15s; }
+    .btn-unlock:hover { opacity: 1; background: var(--bg2); }
+    .btn-lock-icon { display: flex; align-items: center; border: 1.5px solid var(--border); border-radius: 6px; padding: 3px 6px; opacity: 0.65; cursor: pointer; transition: opacity 0.15s, background 0.15s; }
+    .btn-lock-icon:hover { opacity: 1; background: var(--bg2); }
 
-    /* ── Highlight matched search text ───────────────────────────────── */
     mark { background: #FFEAA0; color: inherit; border-radius: 2px; padding: 0 1px; }
-
-    /* ── Scrollbar global ─────────────────────────────────────────────── */
     ::-webkit-scrollbar { width: 5px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: #C8BCAC; border-radius: 3px; }
+
+    /* ── View toggle ──────────────────────────────────────────────── */
+    #view-toggle {
+      pointer-events: auto;
+      display: flex;
+      gap: 2px;
+      background: rgba(244,239,228,0.92);
+      backdrop-filter: blur(6px);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 3px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    }
+    .vt-btn {
+      font-family: 'Raleway', sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      background: none;
+      border: none;
+      border-radius: 16px;
+      padding: 5px 14px;
+      cursor: pointer;
+      color: var(--muted);
+      transition: background 0.15s, color 0.15s;
+    }
+    .vt-btn:hover:not(.active) { color: var(--text); }
+    .vt-btn.active { background: var(--accent); color: #fff; }
+
+    /* ── Search float ─────────────────────────────────────────────── */
+    #search-float {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: 14px 20px 0;
+      pointer-events: none;
+      background: none;
+      margin-bottom: -44px;
+    }
+    .search-wrap { position: relative; pointer-events: auto; }
+    #search-input {
+      font-family: 'Lora', serif;
+      font-size: 13px;
+      background: rgba(244,239,228,0.92);
+      backdrop-filter: blur(6px);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 20px;
+      padding: 7px 14px 7px 34px;
+      width: 220px;
+      outline: none;
+      transition: border-color 0.15s, width 0.2s, box-shadow 0.15s;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    }
+    #search-input:focus { border-color: var(--accent); width: 270px; box-shadow: 0 2px 8px rgba(62,107,53,0.14); }
+    #search-input::placeholder { color: var(--muted); }
+    .search-icon {
+      position: absolute; left: 11px; top: 50%; transform: translateY(-50%);
+      color: var(--muted); font-size: 15px; pointer-events: none; font-style: normal;
+    }
+
+    /* ── Month view ───────────────────────────────────────────────── */
+    #month-view {
+      flex: 1;
+      padding: 52px 32px 32px;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+    }
+    .mv-header { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; max-width: 900px; width: 100%; }
+    .mv-title { font-family: 'Lora', serif; font-size: 22px; font-weight: 600; color: var(--text); flex: 1; }
+    .mv-nav-btn {
+      background: none; border: 1.5px solid var(--border); border-radius: var(--radius);
+      width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;
+      cursor: pointer; color: var(--text2); font-size: 18px; line-height: 1;
+      transition: background 0.12s, border-color 0.12s;
+    }
+    .mv-nav-btn:hover { background: var(--bg2); border-color: var(--text2); }
+    .mv-today-btn {
+      font-family: 'Raleway', sans-serif; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase;
+      background: none; border: 1.5px solid var(--border); border-radius: var(--radius);
+      padding: 6px 12px; cursor: pointer; color: var(--muted); transition: all 0.12s;
+    }
+    .mv-today-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .mv-dow-row {
+      display: grid; grid-template-columns: repeat(7, 1fr); max-width: 900px; width: 100%;
+      background: var(--bg2); border: 1px solid var(--border); border-bottom: none;
+      border-radius: var(--radius) var(--radius) 0 0; overflow: hidden;
+    }
+    .mv-dow-label { font-family: 'Raleway', sans-serif; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); text-align: center; padding: 8px 0; }
+    .mv-grid {
+      display: grid; grid-template-columns: repeat(7, 1fr); gap: 1px; background: var(--border);
+      border: 1px solid var(--border); border-top: none; border-radius: 0 0 var(--radius) var(--radius);
+      overflow: hidden; max-width: 900px; width: 100%; margin-bottom: 32px;
+    }
+    .mv-cell { background: var(--card); padding: 8px 10px; min-height: 90px; cursor: pointer; transition: background 0.1s; position: relative; overflow: hidden; min-width: 0; }
+    .mv-cell:hover { background: var(--accent-bg); }
+    .mv-cell--other-month { background: var(--bg); cursor: default; pointer-events: none; }
+    .mv-cell-num { font-family: 'Raleway', sans-serif; font-size: 12px; font-weight: 500; color: var(--text2); width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; border-radius: 50%; margin-bottom: 4px; }
+    .mv-cell--today .mv-cell-num { background: var(--accent); color: #fff; }
+    .mv-cell--other-month .mv-cell-num { color: var(--muted); opacity: 0.4; }
+    .mv-cell--has-entry { background: var(--accent-bg); border-left: 3px solid var(--accent); }
+    .mv-cell--has-entry:hover { background: #fbe5d2; }
+    .mv-cell--data-only { background: #f7f4ee; }
+    .mv-cell-preview { font-family: 'Lora', serif; font-size: 10.5px; line-height: 1.5; color: var(--text2); margin-top: 3px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+    .mv-cell-indicators { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 5px; }
+    .mv-ind { display: inline-block; width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+    .mv-ind--good { background: var(--good); } .mv-ind--meh { background: var(--meh); } .mv-ind--bad { background: var(--bad); }
+    .mv-ind--food { background: #9A7A5A; } .mv-ind--health { background: var(--text2); } .mv-ind--drink { background: #7A5C9E; }
+    #mv-drawer-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.48); backdrop-filter: blur(2px); z-index: 100; }
+    #mv-drawer-overlay.open { display: block; }
+    #mv-drawer {
+      position: fixed; top: 50%; left: 50%; transform: translate(-50%,-48%) scale(0.97);
+      width: min(700px,94vw); max-height: 88vh; background: var(--card);
+      border: 1.5px solid var(--border); border-radius: 14px;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.22), 0 4px 16px rgba(0,0,0,0.1);
+      z-index: 101; display: flex; flex-direction: column; opacity: 0;
+      transition: transform 0.2s cubic-bezier(0.34,1.56,0.64,1), opacity 0.18s ease;
+      overflow: hidden; pointer-events: none;
+    }
+    #mv-drawer.open { transform: translate(-50%,-50%) scale(1); opacity: 1; pointer-events: auto; }
+    #mv-drawer-body { flex: 1; overflow-y: auto; padding-bottom: 8px; }
+    #mv-drawer-body::-webkit-scrollbar { width: 4px; }
+    #mv-drawer-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+    #mv-drawer .fc-editor { padding: 28px 32px 32px; }
+
+    /* ── Phases view ──────────────────────────────────────────────── */
+    #phases-view { display: none; flex-direction: column; height: 100%; overflow: hidden; padding-top: 58px; }
+    #feed-area.phases-mode .search-wrap { opacity: 0; pointer-events: none; }
+    .ph-view-header { display: flex; align-items: center; padding: 18px 32px; border-bottom: 1.5px solid var(--border); background: var(--bg); flex-shrink: 0; gap: 16px; }
+    .ph-back-btn { font-family: 'Raleway', sans-serif; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; background: none; border: 1.5px solid var(--border); border-radius: var(--radius); padding: 6px 12px; cursor: pointer; color: var(--muted); transition: all 0.12s; }
+    .ph-back-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .ph-view-title { font-family: 'Lora', serif; font-size: 22px; font-weight: 600; color: var(--text); flex: 1; text-align: center; }
+    .ph-add-btn { font-family: 'Raleway', sans-serif; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; background: var(--accent); border: none; border-radius: var(--radius); padding: 8px 16px; cursor: pointer; color: #fff; transition: background 0.15s; }
+    .ph-add-btn:hover { background: var(--accent-dim); }
+    #ph-list { flex: 1; overflow-y: auto; padding: 20px 32px 40px; max-width: 800px; width: 100%; margin: 0 auto; align-self: center; box-sizing: border-box; }
+    #ph-list::-webkit-scrollbar { width: 5px; }
+    #ph-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    .ph-row { background: var(--card); border: 1.5px solid var(--border); border-radius: 10px; margin-bottom: 10px; overflow: hidden; transition: border-color 0.15s, box-shadow 0.15s; }
+    .ph-row:hover { border-color: #C8B8A0; }
+    .ph-row.ph-expanded { border-color: var(--accent); box-shadow: 0 4px 16px rgba(62,107,53,0.10); }
+    .ph-row-header { display: flex; align-items: center; padding: 15px 18px; cursor: pointer; gap: 13px; user-select: none; }
+    .ph-dot { width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; box-shadow: 0 1px 4px rgba(0,0,0,0.20); }
+    .ph-row-name { font-family: 'Lora', serif; font-size: 16px; font-weight: 500; color: var(--text); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ph-row-dates { font-family: 'Raleway', sans-serif; font-size: 11px; color: var(--muted); letter-spacing: 0.04em; white-space: nowrap; }
+    .ph-chevron { font-size: 16px; color: var(--muted); transition: transform 0.18s; flex-shrink: 0; }
+    .ph-row.ph-expanded .ph-chevron { transform: rotate(90deg); }
+    .ph-row-body { display: none; border-top: 1.5px solid var(--border); padding: 18px 18px 14px; }
+    .ph-row.ph-expanded .ph-row-body { display: block; }
+    .ph-fields { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+    .ph-field { display: flex; flex-direction: column; gap: 5px; }
+    .ph-field label { font-family: 'Raleway', sans-serif; font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+    .ph-field input[type=text], .ph-field input[type=date] { font-family: 'Lora', serif; font-size: 13px; background: var(--bg); border: 1.5px solid var(--border); border-radius: var(--radius); padding: 7px 9px; color: var(--text); outline: none; transition: border-color 0.15s; width: 100%; }
+    .ph-field input:focus { border-color: var(--accent); }
+    .ph-color-row { margin-bottom: 14px; }
+    .ph-color-row > label { font-family: 'Raleway', sans-serif; font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); display: block; margin-bottom: 6px; }
+    .ph-swatches { display: flex; gap: 8px; padding: 2px 0; }
+    .ph-swatch { width: 20px; height: 20px; border-radius: 50%; cursor: pointer; border: 2.5px solid transparent; transition: transform 0.1s; box-sizing: border-box; }
+    .ph-swatch:hover { transform: scale(1.18); }
+    .ph-swatch.sel { border-color: var(--text); transform: scale(1.1); }
+    .ph-row-footer { display: flex; align-items: center; padding-top: 12px; border-top: 1px solid var(--border); gap: 8px; }
+    .ph-save-msg { font-family: 'Raleway', sans-serif; font-size: 10px; color: var(--good); flex: 1; min-height: 14px; }
+    .ph-err-msg { font-family: 'Raleway', sans-serif; font-size: 10px; color: var(--bad); flex: 1; min-height: 14px; display: none; }
+    .ph-err-msg.show { display: block; }
+    .ph-del-btn { font-family: 'Raleway', sans-serif; font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; background: none; border: 1.5px solid var(--border); border-radius: var(--radius); padding: 6px 12px; cursor: pointer; color: var(--bad); transition: all 0.15s; }
+    .ph-del-btn:hover, .ph-del-btn.confirming { background: var(--bad-bg); border-color: var(--bad); }
+    .ph-del-btn.confirming { font-weight: 600; }
+    .ph-save-btn { font-family: 'Raleway', sans-serif; font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; background: var(--accent); border: none; border-radius: var(--radius); padding: 7px 16px; cursor: pointer; color: #fff; transition: background 0.15s; }
+    .ph-save-btn:hover { background: var(--accent-dim); }
+    .ph-cancel-btn { font-family: 'Raleway', sans-serif; font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; background: none; border: 1.5px solid var(--border); border-radius: var(--radius); padding: 6px 12px; cursor: pointer; color: var(--muted); transition: all 0.15s; }
+    .ph-cancel-btn:hover { border-color: var(--text2); color: var(--text); }
+    .ph-empty-msg { text-align: center; padding: 70px 20px; font-family: 'Lora', serif; font-size: 15px; color: var(--muted); font-style: italic; }
+    .ph-new-row .ph-row-header { cursor: default; }
   </style>
 </head>
 <body>
 <div id="shell">
 
-  <!-- ── Top Bar ──────────────────────────────────────────────────────── -->
-  <div id="topbar">
-    <span class="logo">Logger</span>
-    <button class="nav-btn" id="btn-prev" title="Previous entry (←)" onclick="App.navPrev()">←</button>
-    <button class="nav-btn" id="btn-next" title="Next entry (→)" onclick="App.navNext()">→</button>
-    <button id="date-pill" onclick="App.openDatePicker()" title="Jump to date">—</button>
-    <input type="date" id="date-input-hidden" onchange="App.goToDate(this.value)">
-    <button id="today-btn" onclick="App.goToDate(App.today())">Today</button>
-    <div class="topbar-spacer"></div>
-    <div class="search-wrap">
-      <i class="search-icon">⌕</i>
-      <input type="text" id="search-input" placeholder="Search all entries…"
-             oninput="App.onSearch(this.value)">
-    </div>
-  </div>
-
-  <!-- ── Sidebar ──────────────────────────────────────────────────────── -->
+  <!-- ── Sidebar ─────────────────────────────────────────────────── -->
   <div id="sidebar">
-    <div class="sb-header">
-      <span class="sb-title" id="sb-title">Recent</span>
-      <span class="sb-count" id="sb-count"></span>
+    <button id="sb-logo" onclick="App.goHome()">
+      <svg id="sb-logo-icon" width="22" height="34" viewBox="0 0 28 42" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <polygon points="7.5,0 10.5,6.5 4.5,6.5" fill="#8FBF68"/>
+        <polygon points="7.5,3.5 12,11.5 3,11.5" fill="#76AD54"/>
+        <polygon points="7.5,7.5 14,18 1,18" fill="#619A3E"/>
+        <rect x="6" y="17.5" width="3" height="3.5" rx="0.6" fill="#8B6040"/>
+      </svg>
+      Logger
+    </button>
+    <div id="sb-filter">
+      <label class="sb-filter-label">
+        <input type="checkbox" id="show-empty-cb" onchange="App.toggleShowEmpty(this.checked)">
+        <span class="sb-filter-text">Show empty days</span>
+      </label>
     </div>
-    <div id="entries-list"></div>
-    <div class="sb-footer">
-      <button class="pg-btn" id="pg-prev" onclick="App.sbPage(-1)" disabled>‹</button>
-      <span class="pg-info" id="pg-info">—</span>
-      <button class="pg-btn" id="pg-next" onclick="App.sbPage(+1)" disabled>›</button>
-    </div>
+    <div id="cal-list"></div>
   </div>
 
-  <!-- ── Main Content ─────────────────────────────────────────────────── -->
-  <div id="content">
+  <!-- ── Feed ───────────────────────────────────────────────────── -->
+  <div id="feed-area">
 
-    <div class="entry-head">
-      <div class="entry-dow" id="e-dow">—</div>
-      <div class="entry-date-big">
-        <span id="e-date">—</span>
-        <span class="new-badge" id="new-badge" style="display:none">New</span>
+    <!-- Floating search + view toggle -->
+    <div id="search-float">
+      <div id="view-toggle">
+        <button class="vt-btn active" id="vt-timeline" onclick="App.setViewMode('timeline')">Timeline</button>
+        <button class="vt-btn" id="vt-month" onclick="App.setViewMode('month')">Month</button>
+        <button class="vt-btn" id="vt-phases" onclick="App.setViewMode('phases')">Phases</button>
+      </div>
+      <div class="search-wrap">
+        <i class="search-icon">⌕</i>
+        <input type="text" id="search-input" placeholder="Search…" oninput="App.onSearch(this.value)">
       </div>
     </div>
 
-    <!-- Log -->
-    <div class="section">
-      <div class="sec-label">Daily Log</div>
-      <textarea id="f-log" placeholder="What happened today…" oninput="App.dirty()"></textarea>
+    <div id="feed-inner">
+      <div id="feed-top-status"></div>
+      <div id="search-banner"></div>
+      <div id="feed"></div>
+      <div id="feed-bottom-status"></div>
     </div>
 
-    <!-- Food -->
-    <div class="section">
-      <div class="sec-label">Food</div>
-      <div class="food-grid">
-        <div class="fld">
-          <div class="fld-label">Breakfast</div>
-          <textarea id="f-breakfast" placeholder="—" oninput="App.dirty()"></textarea>
-        </div>
-        <div class="fld">
-          <div class="fld-label">Lunch</div>
-          <textarea id="f-lunch" placeholder="—" oninput="App.dirty()"></textarea>
-        </div>
-        <div class="fld">
-          <div class="fld-label">Dinner</div>
-          <textarea id="f-dinner" placeholder="—" oninput="App.dirty()"></textarea>
-        </div>
+    <div id="month-view"></div>
+
+    <!-- Phases view -->
+    <div id="phases-view">
+      <div class="ph-view-header">
+        <button class="ph-back-btn" onclick="App.setViewMode('timeline')">← Back</button>
+        <span class="ph-view-title">Phases</span>
+        <button class="ph-add-btn" onclick="App._phShowAddForm()">+ Add Phase</button>
       </div>
+      <div id="ph-list"></div>
     </div>
 
-    <!-- Stats -->
-    <div class="section">
-      <div class="sec-label">Stats</div>
-      <div class="stats-row">
-        <div class="fld">
-          <div class="fld-label">Alcohol</div>
-          <input type="text" id="f-alcohol" class="text-input" placeholder="e.g. 4 drinks" oninput="App.dirty()">
-        </div>
-        <div class="fld">
-          <div class="fld-label">Weight (lbs)</div>
-          <input type="number" id="f-weight" class="text-input" step="0.1" placeholder="—" oninput="App.dirty()">
-        </div>
-        <div class="fld">
-          <div class="fld-label">Calories</div>
-          <input type="text" id="f-calories" class="text-input" placeholder="—" oninput="App.dirty()">
-        </div>
-        <div class="fld sex-wrap">
-          <div class="fld-label">Sex</div>
-          <button class="sex-toggle" id="sex-btn" onclick="App.toggleSex()" title="Toggle">💕</button>
-        </div>
-      </div>
-    </div>
+  </div>
 
-    <!-- Activity & Wellness -->
-    <div class="section">
-      <div class="sec-label">Activity &amp; Wellness</div>
-      <div class="activity-row">
-        <div class="fld">
-          <div class="fld-label">Workout / Steps</div>
-          <input type="text" id="f-workout" class="text-input" placeholder="e.g. Run in morning!, 7k" oninput="App.dirty()">
-        </div>
-        <div class="wellness-group fld">
-          <div class="fld-label">Wellness</div>
-          <div class="wellness-btns">
-            <button class="wbtn" id="w-good" onclick="App.setWellness('Good')">Good</button>
-            <button class="wbtn" id="w-meh"  onclick="App.setWellness('Meh')">Meh</button>
-            <button class="wbtn" id="w-bad"  onclick="App.setWellness('Bad')">Bad</button>
-          </div>
-        </div>
-        <div class="fld">
-          <div class="fld-label">Gerd</div>
-          <input type="text" id="f-gerd" class="text-input" placeholder="—" oninput="App.dirty()">
-        </div>
-      </div>
-    </div>
+<div id="mv-drawer-overlay" onclick="App._mvCloseDrawer()"></div>
+<div id="mv-drawer"><div id="mv-drawer-body"></div></div>
 
-    <!-- Actions -->
-    <div class="action-bar">
-      <button class="btn-save" onclick="App.save()">Save Entry</button>
-      <span class="save-msg" id="save-msg"></span>
-      <button class="btn-del" onclick="App.deleteEntry()">Delete</button>
-    </div>
-
-  </div><!-- /content -->
-</div><!-- /shell -->
+</div>
+<input type="date" id="date-input-hidden" style="position:fixed;opacity:0;pointer-events:none;top:-999px">
 
 <script>
 'use strict';
 
 const App = {
-  // ── State ──────────────────────────────────────────────────────────
-  cur:       null,   // current date string YYYY-MM-DD
-  prevDate:  null,
-  nextDate:  null,
-  wellness:  null,
-  sexOn:     false,
-  _dirty:    false,
-  _sbPage:   1,
-  _sbPages:  1,
-  _sbQuery:  '',
-  _searchTmr: null,
+  _expandedDate: null,
+  _edWellness:   null,
+  _edSexOn:      false,
+  _prevDate:     null,
+  _nextDate:     null,
 
-  // ── Utilities ──────────────────────────────────────────────────────
-  today() {
-    return new Date().toISOString().split('T')[0];
+  _feedDates:         new Set(),
+  _searchQuery:       '',
+  _dbMap:             new Map(),   // date → bulk entry; populated once on load
+  _allDates:          [],          // the current loaded window of dates, ordered ASC
+  _fixedFeedFrag:     null,        // DocumentFragment stash while search is active
+  _windowStart:       null,        // current loaded feed window start date
+  _windowEnd:         null,        // current loaded feed window end date
+  _windowChunk:       365,         // days to load when extending the window
+  _windowLoading:     false,
+  _contentStart:      null,        // earliest actual entry loaded in content-only mode
+  _contentEnd:        null,        // latest actual entry loaded in content-only mode
+  _contentChunk:      120,         // entry pages to load for content-only mode
+  _contentLoading:    false,
+  _contentHasMoreBefore: true,
+  _contentHasMoreAfter: true,
+
+  _phases:       [],
+  _PHASE_COLORS: ['#5B7FA6','#7A5C9E','#6B9E6B','#C07840','#9E5B7A','#5B9E9E','#A65B5B','#7A9E6B'],
+
+  _MONTH_NUM: {
+    january:'01',february:'02',march:'03',april:'04',may:'05',june:'06',
+    july:'07',august:'08',september:'09',october:'10',november:'11',december:'12',
+    jan:'01',feb:'02',mar:'03',apr:'04',jun:'06',jul:'07',aug:'08',
+    sep:'09',oct:'10',nov:'11',dec:'12',
+  },
+  _DAY_NUM: {
+    sunday:'0',monday:'1',tuesday:'2',wednesday:'3',thursday:'4',friday:'5',saturday:'6',
+    sun:'0',mon:'1',tue:'2',wed:'3',thu:'4',fri:'5',sat:'6',
+  },
+  _calData:      {},
+  _dbMinDate:    null,
+  _openYear:     null,
+  _activeYM:     null,
+  _visibleDates: new Set(),  // cards currently intersecting the viewport
+  _visObs:       null,       // IntersectionObserver for scroll tracking
+  _showEmptyDays: false,
+
+  today() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; },
+
+  // True when q structurally matches dates (month/day name, year, date fragment).
+  // These queries are infinite — every May will always exist.
+  _isPatternQuery(q) {
+    const ql = q.toLowerCase().trim();
+    if (this._MONTH_NUM[ql] || this._DAY_NUM[ql]) return true;
+    return /^\d{4}(-\d{2}(-\d{2})?)?$/.test(q.trim());
+  },
+
+  // Returns the cursor to pass as `after=` for the initial pattern-search load.
+  // For month queries: day before the 1st of that month in the current year,
+  // so the first chunk covers the full current occurrence of that month.
+  // For everything else: 30 days before today.
+  _getPatternAnchor(q) {
+    const ql  = q.toLowerCase().trim();
+    const mon = this._MONTH_NUM[ql];
+    if (mon) {
+      const year = new Date().getFullYear();
+      const d    = new Date(`${year}-${mon}-01T12:00:00`);
+      d.setDate(d.getDate() - 1);
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    }
+    return this._dateAdd(this.today(), -30);
   },
 
   fmtDate(s) {
@@ -643,237 +852,1687 @@ const App = {
     return {
       dow:  DAYS[d.getDay()],
       long: `${MONS[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`,
+      full: `${DAYS[d.getDay()]}, ${MONS[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`,
+      mini: (()=>{ const n=d.getDate(),s=n%100,o=s>=11&&s<=13?'th':['th','st','nd','rd','th'][Math.min(n%10,4)],yr=d.getFullYear()===new Date().getFullYear()?'':`, '${String(d.getFullYear()).slice(2)}`; return `${MONS[d.getMonth()].slice(0,3)} ${n}${o}${yr}`; })(),
       pill: `${MONS[d.getMonth()].slice(0,3)} ${d.getDate()}, ${d.getFullYear()}`,
-      sb:   `${MONS[d.getMonth()].slice(0,3)} ${d.getDate()}, ${d.getFullYear().toString().slice(-2)}`,
+      ym:   `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`,
     };
   },
 
-  // ── Init ───────────────────────────────────────────────────────────
   async init() {
-    this.cur = this.today();
-    await Promise.all([this.loadEntry(this.cur), this.loadSidebar()]);
-
+    document.addEventListener('click', e => {
+      if (!e.target.closest('.entry-menu')) {
+        document.getElementById('ae-menu')?.classList.remove('open');
+      }
+    });
     document.addEventListener('keydown', e => {
       const inField = e.target.matches('input,textarea,select');
-      if ((e.metaKey || e.ctrlKey) && e.key === 's') {
-        e.preventDefault(); this.save();
+      if ((e.metaKey || e.ctrlKey) && e.key === 's') { e.preventDefault(); this.saveExpanded(); }
+      if (e.key === 'Escape' && this._expandedDate) this.collapseCard(this._expandedDate);
+      const emptyLog = e.target.matches('textarea[data-field="log"]') && e.target.value === '';
+      if ((!inField || emptyLog) && (e.key === 'ArrowLeft'  || e.key === 'ArrowUp'))   { e.preventDefault(); this.navPrev(); }
+      if ((!inField || emptyLog) && (e.key === 'ArrowRight' || e.key === 'ArrowDown')) { e.preventDefault(); this.navNext(); }
+      if (!inField && (e.key === 'Enter' || e.key === 'Tab') && this._expandedDate) {
+        e.preventDefault();
+        const card = document.querySelector(`[data-date="${this._expandedDate}"]`);
+        const unlock = card?.querySelector('.btn-unlock');
+        const ta     = card?.querySelector('textarea[data-field="log"]');
+        if (unlock) unlock.click();      // locked entry — trigger unlock
+        else if (ta) ta.focus();         // current entry — focus log textarea
       }
-      if (!inField && e.key === 'ArrowLeft')  this.navPrev();
-      if (!inField && e.key === 'ArrowRight') this.navNext();
+    });
+
+    // Scroll tracker: highlight the sidebar month matching the topmost visible card
+    this._visObs = new IntersectionObserver(entries => {
+      entries.forEach(en => {
+        const date = en.target.dataset.date;
+        if (!date) return;
+        if (en.isIntersecting) this._visibleDates.add(date);
+        else                   this._visibleDates.delete(date);
+      });
+      this._updateActiveMonth();
+    }, { root: document.getElementById('feed-area'), threshold: 0.01 });
+
+    window.addEventListener('resize', () => this._syncPhaseBanners());
+    document.getElementById('feed-area').addEventListener('scroll', () => {
+      if (this._searchQuery || this._windowLoading || this._contentLoading) return;
+      const fa = document.getElementById('feed-area');
+      if (fa.scrollTop < 240) {
+        if (this._showEmptyDays) this._prependWindow();
+        else this._prependContentFeed();
+      }
+      if (fa.scrollHeight - fa.scrollTop - fa.clientHeight < 240) {
+        if (this._showEmptyDays) this._appendWindow();
+        else this._appendContentFeed();
+      }
+    });
+    await this._loadPhases();
+    await this._loadCalendar();
+    await this._loadFeed();
+  },
+
+  // ── Phases ────────────────────────────────────────────────────────
+  async _loadPhases() {
+    this._phases = await fetch('/api/phases').then(r => r.json());
+  },
+
+  _getPhaseForDate(dateStr) {
+    return this._phases.find(p =>
+      dateStr >= p.start_date && (!p.end_date || dateStr <= p.end_date)
+    ) || null;
+  },
+
+  _fmtLong(s) {
+    const d = new Date(s + 'T12:00:00');
+    const MONS = ['January','February','March','April','May','June',
+                  'July','August','September','October','November','December'];
+    return `${MONS[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
+  },
+
+  _assignPhaseLanes(phases) {
+    const sorted = [...phases].sort((a, b) => a.start_date.localeCompare(b.start_date));
+    const laneEnd = [];   // laneEnd[i] = end_date string of last phase in lane i
+    const result  = new Map();  // phase.id → lane index
+
+    sorted.forEach(phase => {
+      const start = phase.start_date;
+      let lane = laneEnd.findIndex(end => !end || end <= start);
+      if (lane === -1) lane = laneEnd.length;
+      laneEnd[lane] = phase.end_date || '9999-12-31';
+      result.set(phase.id, lane);
+    });
+
+    return result;
+  },
+
+  _offsetTopInFeed(el) {
+    const feed = document.getElementById('feed');
+    const feedRect = feed.getBoundingClientRect();
+    const rect = el.getBoundingClientRect();
+    return rect.top - feedRect.top;
+  },
+
+  _syncPhaseBanners() {
+    document.querySelectorAll('.phase-banner').forEach(el => el.remove());
+    const feed = document.getElementById('feed');
+    if (!feed) return;
+
+    const laneAssignments = this._assignPhaseLanes(this._phases);
+    const numLanes = laneAssignments.size > 0 ? Math.max(...laneAssignments.values()) + 1 : 0;
+    const gutterNeeded = numLanes > 0 ? 8 + (numLanes - 1) * 26 + 24 : 0;
+    document.getElementById('feed-inner').style.paddingLeft = `${Math.max(52, gutterNeeded)}px`;
+
+    const cards = [...feed.querySelectorAll('.feed-card[data-date]')]
+      .filter(c => c.offsetParent !== null);
+    if (!cards.length) return;
+
+    this._phases.forEach((phase) => {
+      const colIndex = laneAssignments.get(phase.id) ?? 0;
+      const phaseCards = cards.filter(c => {
+        const d = c.dataset.date;
+        return d >= phase.start_date && (!phase.end_date || d <= phase.end_date);
+      });
+      if (!phaseCards.length) return;
+
+      const first = phaseCards[0];
+      const last  = phaseCards[phaseCards.length - 1];
+      const NOTCH_H = 20;
+      const firstIsMonday = (new Date(first.dataset.date + 'T12:00:00').getDay() + 6) % 7 === 0;
+      const top    = this._offsetTopInFeed(first) - (firstIsMonday ? NOTCH_H : 0);
+      const height = (this._offsetTopInFeed(last) + last.offsetHeight) - top;
+
+      const banner = document.createElement('div');
+      banner.className = 'phase-banner';
+      banner.style.cssText = `top:${top}px;height:${height}px;` +
+        `right:calc(100% + ${8 + colIndex * 26}px);background:${phase.color};`;
+
+      const inner = document.createElement('div');
+      inner.className = 'phase-banner-inner';
+      const label = document.createElement('span');
+      label.className = 'phase-banner-label';
+      label.textContent = phase.name.toUpperCase();
+      inner.appendChild(label);
+      banner.appendChild(inner);
+
+      banner.addEventListener('click', e => {
+        e.stopPropagation();
+        this._showPhasePopup({ mode: 'edit', phase }, e);
+      });
+
+      feed.appendChild(banner);
     });
   },
 
-  // ── Entry load ─────────────────────────────────────────────────────
-  async loadEntry(dateStr) {
-    this.cur = dateStr;
+  openAddPhasePopup(dateStr, event) {
+    event.stopPropagation();
+    document.getElementById('ae-menu')?.classList.remove('open');
+    this._showPhasePopup({ mode: 'add', startDate: dateStr }, event);
+  },
 
-    // Header
-    const fmt = this.fmtDate(dateStr);
-    document.getElementById('e-dow').textContent  = fmt.dow;
-    document.getElementById('e-date').textContent = fmt.long;
-    document.getElementById('date-pill').textContent = fmt.pill;
-    document.getElementById('date-input-hidden').value = dateStr;
+  _showPhasePopup(opts, event) {
+    document.getElementById('phase-popup')?.remove();
+    const isEdit   = opts.mode === 'edit';
+    const phase    = opts.phase || {};
+    const selColor = phase.color || this._PHASE_COLORS[this._phases.length % this._PHASE_COLORS.length];
 
-    // Fetch entry
-    const entry = await fetch(`/api/entry/${dateStr}`).then(r => r.json());
-    const isEmpty = !entry || (!entry.log && !entry.breakfast);
-    document.getElementById('new-badge').style.display = isEmpty ? '' : 'none';
+    const swatches = this._PHASE_COLORS.map(c =>
+      `<div class="pp-swatch${c === selColor ? ' sel' : ''}" data-color="${c}"
+            style="background:${c}" onclick="App._ppPickColor('${c}')"></div>`
+    ).join('');
 
-    this.fillForm(entry || {});
-    this._dirty = false;
+    const pop = document.createElement('div');
+    pop.id = 'phase-popup';
+    pop.className = 'phase-popup';
+    pop.innerHTML = `
+      <div class="pp-title">${isEdit ? 'Edit Phase' : 'New Phase'}</div>
+      <div class="pp-field">
+        <label>Name</label>
+        <input id="pp-name" type="text" placeholder="e.g. College, Emo Phase" value="${this._esc(phase.name || '')}">
+      </div>
+      <div class="pp-field">
+        <label>Start date</label>
+        <input id="pp-start" type="date" value="${phase.start_date || opts.startDate || ''}">
+      </div>
+      <div class="pp-field">
+        <label>End date <span class="pp-opt">(optional)</span></label>
+        <input id="pp-end" type="date" value="${phase.end_date || ''}">
+      </div>
+      <div class="pp-field">
+        <label>Color</label>
+        <div class="pp-swatches">${swatches}</div>
+      </div>
+      <div class="pp-actions">
+        ${isEdit ? `<button class="pp-btn pp-del" onclick="App._deletePhaseFromPopup(${phase.id})">Delete</button>` : ''}
+        <button class="pp-btn pp-cancel" onclick="App._closePhasePopup()">Cancel</button>
+        <button class="pp-btn pp-save" onclick="App._savePhaseFromPopup(${isEdit ? phase.id : 0})">
+          ${isEdit ? 'Save' : 'Add'}
+        </button>
+      </div>
+      <div class="pp-err" id="pp-err">End date must be after start date.</div>`;
 
-    // Prev/next
-    const nb = await fetch(`/api/nearby?date=${dateStr}`).then(r => r.json());
-    this.prevDate = nb.prev;
-    this.nextDate = nb.next;
-    document.getElementById('btn-prev').disabled = !nb.prev;
-    document.getElementById('btn-next').disabled = !nb.next;
+    const W = 248, H = 300;
+    const feedArea = document.getElementById('feed-area');
+    const faRect   = feedArea.getBoundingClientRect();
 
-    // Highlight sidebar row
-    document.querySelectorAll('.entry-row').forEach(el =>
-      el.classList.toggle('active', el.dataset.date === dateStr)
+    // Convert click from viewport coords → feed-area content coords
+    const contentX = event.clientX - faRect.left;
+    const contentY = event.clientY - faRect.top + feedArea.scrollTop;
+
+    // Flip above click if too close to the bottom of the visible viewport
+    const fitsBelow = (event.clientY + 12 + H) < (faRect.top + faRect.height);
+    const x = Math.max(8, Math.min(contentX - 12, feedArea.clientWidth - W - 8));
+    const y = fitsBelow ? contentY + 12 : contentY - H - 8;
+
+    pop.style.cssText = `left:${x}px;top:${y}px;`;
+    feedArea.appendChild(pop);
+
+    // Keep end date min in sync with start date (end must be > start, so min = start + 1)
+    const _ppUpdateEndMin = () => {
+      const s = document.getElementById('pp-start')?.value;
+      if (!s) return;
+      const d = new Date(s + 'T12:00:00');
+      d.setDate(d.getDate() + 1);
+      const minEnd = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+      const endEl = document.getElementById('pp-end');
+      if (endEl) endEl.min = minEnd;
+    };
+    document.getElementById('pp-start')?.addEventListener('change', _ppUpdateEndMin);
+    _ppUpdateEndMin();
+
+    document.getElementById('pp-name')?.focus();
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') this._closePhasePopup();
+    }, { once: true });
+    setTimeout(() => {
+      const close = e => {
+        if (!pop.contains(e.target)) { this._closePhasePopup(); document.removeEventListener('mousedown', close); }
+      };
+      document.addEventListener('mousedown', close);
+    }, 0);
+  },
+
+  _ppPickColor(color) {
+    document.querySelectorAll('.pp-swatch').forEach(s => s.classList.toggle('sel', s.dataset.color === color));
+  },
+
+  _closePhasePopup() { document.getElementById('phase-popup')?.remove(); },
+
+  async _savePhaseFromPopup(existingId) {
+    const name  = document.getElementById('pp-name')?.value?.trim();
+    const start = document.getElementById('pp-start')?.value;
+    const end   = document.getElementById('pp-end')?.value || null;
+    const color = document.querySelector('.pp-swatch.sel')?.dataset?.color || this._PHASE_COLORS[0];
+    if (!name || !start) { document.getElementById('pp-name')?.focus(); return; }
+    if (end && end <= start) {
+      const err = document.getElementById('pp-err');
+      if (err) err.classList.add('show');
+      document.getElementById('pp-end')?.focus();
+      return;
+    }
+
+    if (existingId) {
+      await fetch(`/api/phases/${existingId}`, {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, start_date: start, end_date: end, color }),
+      });
+    } else {
+      await fetch('/api/phases', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, start_date: start, end_date: end, color }),
+      });
+    }
+    this._closePhasePopup();
+    await this._loadPhases();
+    await this.resetFeed(start);
+  },
+
+  async _deletePhaseFromPopup(phaseId) {
+    await fetch(`/api/phases/${phaseId}`, { method: 'DELETE' });
+    this._closePhasePopup();
+    await this._loadPhases();
+    this._syncPhaseBanners();
+  },
+
+  // ── Initial feed load; choose content-only or full date window by mode ─────────
+  async _loadFeed(anchor) {
+    const today = this.today();
+    const center = anchor || today;
+
+    if (this._showEmptyDays) {
+      this._contentStart = this._contentEnd = null;
+      const from = this._dateAdd(center, -this._windowChunk);
+      const to   = this._dateAdd(center, this._windowChunk);
+      await this._loadWindow(from, to, center);
+    } else {
+      this._windowStart = this._windowEnd = null;
+      await this._loadContentFeed(center);
+    }
+
+    const fa = document.getElementById('feed-area');
+    const targetCard = document.querySelector(`.feed-card[data-date="${center}"]`);
+    if (targetCard) targetCard.scrollIntoView({ behavior: 'instant', block: 'center' });
+    else {
+      const firstCard = document.querySelector('#feed .feed-card');
+      if (firstCard) firstCard.scrollIntoView({ behavior: 'instant', block: 'center' });
+      else fa.scrollTop = fa.scrollHeight;
+    }
+
+    const todayCard = document.querySelector(`.feed-card[data-date="${today}"]`);
+    if (!anchor && todayCard) await this.expandCard(today);
+    this._highlightCalMonth(this.fmtDate(center).ym);
+  },
+
+  async _loadWindow(start, end, scrollTo) {
+    this._windowLoading = true;
+    this._windowStart = start;
+    this._windowEnd = end;
+    this._allDates = [];
+    let cur = start;
+    while (cur <= end) {
+      this._allDates.push(cur);
+      cur = this._dateAdd(cur, 1);
+    }
+
+    const rows = await fetch(`/api/entries/bulk?from=${start}&to=${end}`).then(r => r.json());
+    this._dbMap = new Map(rows.map(e => [e.date, e]));
+
+    const feed = document.getElementById('feed');
+    this._feedDates = new Set();
+    feed.innerHTML = '';
+    for (const date of this._allDates) {
+      const e = this._dbMap.get(date) || {
+        date, wellness: null, breakfast: null, lunch: null,
+        dinner: null, weight: null, calories: null, workout: null,
+        sex: 0, alcohol: null, preview: '',
+      };
+      this._appendCard(e);
+    }
+
+    this._insertTodayDivider();
+    this._syncPhaseBanners();
+    if (scrollTo) {
+      requestAnimationFrame(() => {
+        const card = document.querySelector(`.feed-card[data-date="${scrollTo}"]`);
+        if (card) card.scrollIntoView({ behavior: 'instant', block: 'center' });
+      });
+    }
+    this._windowLoading = false;
+  },
+
+  async _loadContentFeed(anchor) {
+    this._contentLoading = true;
+    const center = anchor || this.today();
+    const before = center;
+    const after = this._dateAdd(center, -1);
+    const limit = this._contentChunk;
+    const [prevResp, nextResp] = await Promise.all([
+      fetch(`/api/entries?content_only=1&before=${before}&limit=${limit}`).then(r => r.json()),
+      fetch(`/api/entries?content_only=1&after=${after}&limit=${limit}`).then(r => r.json()),
+    ]);
+
+    const prev = (prevResp.entries || []).reverse();
+    const next = nextResp.entries || [];
+    const rows = [...prev, ...next];
+
+    this._contentHasMoreBefore = prev.length === limit;
+    this._contentHasMoreAfter = next.length === limit;
+    this._contentStart = rows.length ? rows[0].date : null;
+    this._contentEnd = rows.length ? rows[rows.length - 1].date : null;
+
+    this._renderContentFeed(rows);
+    this._contentLoading = false;
+  },
+
+  _renderContentFeed(rows) {
+    const feed = document.getElementById('feed');
+    this._feedDates = new Set();
+    feed.innerHTML = '';
+    rows.forEach(e => this._appendCard(e));
+  },
+
+  async _prependContentFeed() {
+    if (!this._contentStart || this._contentLoading || !this._contentHasMoreBefore) return;
+    this._contentLoading = true;
+    const before = this._contentStart;
+    const limit = this._contentChunk;
+    const resp = await fetch(`/api/entries?content_only=1&before=${before}&limit=${limit}`).then(r => r.json());
+    const rows = (resp.entries || []).reverse();
+    if (!rows.length) {
+      this._contentHasMoreBefore = false;
+      this._contentLoading = false;
+      return;
+    }
+
+    const feed = document.getElementById('feed');
+    const feedArea = document.getElementById('feed-area');
+    const firstCard = feed.firstElementChild;
+    const firstTop = firstCard?.getBoundingClientRect().top;
+
+    const frag = document.createDocumentFragment();
+    rows.forEach(e => {
+      if (!this._feedDates.has(e.date)) {
+        this._feedDates.add(e.date);
+        frag.appendChild(this._makeCard(e));
+      }
+    });
+    feed.insertBefore(frag, firstCard);
+    this._contentStart = rows[0].date;
+
+    if (firstCard && firstTop != null) {
+      const newTop = firstCard.getBoundingClientRect().top;
+      feedArea.scrollTop += newTop - firstTop;
+    }
+
+    this._syncPhaseBanners();
+    this._contentLoading = false;
+  },
+
+  async _appendContentFeed() {
+    if (!this._contentEnd || this._contentLoading || !this._contentHasMoreAfter) return;
+    this._contentLoading = true;
+    const after = this._dateAdd(this._contentEnd, 1);
+    const limit = this._contentChunk;
+    const resp = await fetch(`/api/entries?content_only=1&after=${after}&limit=${limit}`).then(r => r.json());
+    const rows = resp.entries || [];
+    if (!rows.length) {
+      this._contentHasMoreAfter = false;
+      this._contentLoading = false;
+      return;
+    }
+
+    const feed = document.getElementById('feed');
+    rows.forEach(e => {
+      if (!this._feedDates.has(e.date)) {
+        this._feedDates.add(e.date);
+        this._appendCard(e);
+      }
+    });
+    this._contentEnd = rows[rows.length - 1].date;
+
+    this._syncPhaseBanners();
+    this._contentLoading = false;
+  },
+
+  _buildCardsForRange(start, end) {
+    const frag = document.createDocumentFragment();
+    let cur = start;
+    while (cur <= end) {
+      const e = this._dbMap.get(cur) || {
+        date: cur, wellness: null, breakfast: null, lunch: null,
+        dinner: null, weight: null, calories: null, workout: null,
+        sex: 0, alcohol: null, preview: '',
+      };
+      this._feedDates.add(cur);
+      frag.appendChild(this._makeCard(e));
+      cur = this._dateAdd(cur, 1);
+    }
+    return frag;
+  },
+
+  async _prependWindow() {
+    if (this._windowLoading || !this._windowStart) return;
+    this._windowLoading = true;
+    const newStart = this._dateAdd(this._windowStart, -this._windowChunk);
+    const newEnd = this._dateAdd(this._windowStart, -1);
+    const rows = await fetch(`/api/entries/bulk?from=${newStart}&to=${newEnd}`).then(r => r.json());
+    rows.forEach(e => this._dbMap.set(e.date, e));
+
+    const newDates = [];
+    let cur = newStart;
+    while (cur <= newEnd) { newDates.push(cur); cur = this._dateAdd(cur, 1); }
+
+    const feed = document.getElementById('feed');
+    const feedArea = document.getElementById('feed-area');
+    const firstCard = feed.firstElementChild;
+    const firstTop = firstCard?.getBoundingClientRect().top;
+
+    const frag = this._buildCardsForRange(newStart, newEnd);
+    feed.insertBefore(frag, firstCard);
+    this._allDates = newDates.concat(this._allDates);
+    this._windowStart = newStart;
+
+    if (firstCard && firstTop != null) {
+      const newTop = firstCard.getBoundingClientRect().top;
+      feedArea.scrollTop += newTop - firstTop;
+    }
+
+    this._syncPhaseBanners();
+    this._windowLoading = false;
+  },
+
+  async _appendWindow() {
+    if (this._windowLoading || !this._windowEnd) return;
+    this._windowLoading = true;
+    const newStart = this._dateAdd(this._windowEnd, 1);
+    const newEnd = this._dateAdd(this._windowEnd, this._windowChunk);
+    const rows = await fetch(`/api/entries/bulk?from=${newStart}&to=${newEnd}`).then(r => r.json());
+    rows.forEach(e => this._dbMap.set(e.date, e));
+
+    const newDates = [];
+    let cur = newStart;
+    while (cur <= newEnd) { newDates.push(cur); cur = this._dateAdd(cur, 1); }
+
+    const feed = document.getElementById('feed');
+    const frag = this._buildCardsForRange(newStart, newEnd);
+    feed.appendChild(frag);
+    this._allDates = this._allDates.concat(newDates);
+    this._windowEnd = newEnd;
+
+    this._syncPhaseBanners();
+    this._windowLoading = false;
+  },
+
+  _checkWindowEdges() {
+    const fa = document.getElementById('feed-area');
+    if (!this._windowStart || this._windowLoading) return;
+    if (fa.scrollTop < 240) this._prependWindow();
+    if (fa.scrollHeight - fa.scrollTop - fa.clientHeight < 240) this._appendWindow();
+  },
+
+  // Render (or re-render) the fixed feed from _allDates + _dbMap.
+  // Called on initial load and when returning home from search.
+  _renderFixedFeed() {
+    const feed = document.getElementById('feed');
+    this._feedDates = new Set();
+    feed.innerHTML = '';
+    for (const date of this._allDates) {
+      const e = this._dbMap.get(date) || {
+        date, wellness: null, breakfast: null, lunch: null,
+        dinner: null, weight: null, calories: null, workout: null,
+        sex: 0, alcohol: null, preview: '',
+      };
+      this._appendCard(e);
+    }
+  },
+
+  // ── Reset feed: scroll to a date (no re-fetch needed) ────────────
+  async resetFeed(after) {
+    if (this._searchQuery) {
+      // Exit search and restore current feed from memory
+      this._searchQuery = '';
+      document.getElementById('search-input').value = '';
+      document.getElementById('search-banner').style.display = 'none';
+      this._expandedDate = null;
+
+      const feed = document.getElementById('feed');
+      feed.innerHTML = '';
+      if (this._fixedFeedFrag) {
+        feed.appendChild(this._fixedFeedFrag);
+        this._fixedFeedFrag = null;
+      } else {
+        this._renderFixedFeed();
+      }
+      this._insertTodayDivider();
+      this._syncPhaseBanners();
+    }
+
+    if (!this._searchQuery && !this._showEmptyDays && after && !this._feedDates.has(after)) {
+      await this._loadFeed(after);
+    }
+
+    const scrollTo = after || this.today();
+    requestAnimationFrame(() => {
+      const card = document.querySelector(`.feed-card[data-date="${scrollTo}"]`);
+      if (card) card.scrollIntoView({ behavior: 'instant', block: 'center' });
+    });
+
+    if (!after) await this.expandCard(this.today());
+  },
+
+  // ── Search ────────────────────────────────────────────────────────
+  // Pattern queries (month/day names, years) treat the timeline as infinite:
+  // the initial load shows the current occurrence and infinite scroll loads
+  // past/future occurrences just like the normal feed.
+  // Text queries load all matching DB entries at once with scroll disabled.
+  async _doSearch(q) {
+    const prevExpanded  = this._expandedDate;
+    const isPattern     = this._isPatternQuery(q) && this._showEmptyDays;
+
+    this._searchQuery  = q;
+    this._feedDates    = new Set();
+    this._expandedDate = null;
+
+    // Stash the fixed feed so we can restore it cheaply when going home
+    const feed = document.getElementById('feed');
+    if (!this._fixedFeedFrag && this._feedDates.size) {
+      this._fixedFeedFrag = document.createDocumentFragment();
+      while (feed.firstChild) this._fixedFeedFrag.appendChild(feed.firstChild);
+    } else {
+      feed.innerHTML = '';
+    }
+    document.getElementById('feed-top-status').textContent = '';
+    document.getElementById('feed-bottom-status').textContent = '';
+
+    const banner = document.getElementById('search-banner');
+    banner.textContent = `Results for "${q}"`;
+    banner.style.display = '';
+
+    let data;
+    if (isPattern) {
+      // Load all matching dates from the earliest DB entry onward.
+      // Limit is sized to cover the full DB year span + 2 future years.
+      const minDate  = this._dbMinDate || this.today();
+      const minYear  = parseInt(minDate.slice(0, 4), 10);
+      const maxYear  = new Date().getFullYear() + 2;
+      const spanYrs  = Math.max(maxYear - minYear + 1, 3);
+      // Weekdays: ~53/yr; months: ~31/yr; date fragments: ~366/yr — use 366 to cover all cases
+      const limit    = spanYrs * 366;
+      const dayBefore = this._dateAdd(minDate, -1);
+      data = await fetch(
+        `/api/entries?q=${encodeURIComponent(q)}&show_empty=1&after=${dayBefore}&limit=${limit}`
+      ).then(r => r.json());
+      data.entries.forEach(e => this._appendCard(e));
+    } else {
+      // Text search: load all matching DB entries at once
+      const modifier = this._showEmptyDays ? '&show_empty=1' : '&content_only=1';
+      data = await fetch(
+        `/api/entries?q=${encodeURIComponent(q)}${modifier}`
+      ).then(r => r.json());
+      data.entries.forEach(e => this._appendCard(e));
+      if (!data.entries.length) {
+        document.getElementById('feed-bottom-status').textContent = 'No results';
+      } else if (data.has_more) {
+        document.getElementById('feed-bottom-status').textContent = 'Showing first 200 results';
+      }
+    }
+
+    if (this._feedDates.has(this.today())) this._insertTodayDivider();
+    this._syncPhaseBanners();
+
+    if (prevExpanded && this._feedDates.has(prevExpanded)) {
+      await this.expandCard(prevExpanded);
+      const card = document.querySelector(`.feed-card[data-date="${prevExpanded}"]`);
+      if (card) card.scrollIntoView({ behavior: 'instant', block: 'center' });
+    } else if (isPattern && this._feedDates.size > 0) {
+      // Scroll to the matching date closest to today
+      const ref = this._viewingDate || this.today();
+      let closestDate = null, closestDelta = Infinity;
+      this._feedDates.forEach(d => {
+        const delta = Math.abs(new Date(d + 'T12:00:00') - new Date(ref + 'T12:00:00'));
+        if (delta < closestDelta) { closestDelta = delta; closestDate = d; }
+      });
+      if (closestDate) {
+        const card = document.querySelector(`.feed-card[data-date="${closestDate}"]`);
+        if (card) card.scrollIntoView({ behavior: 'instant', block: 'center' });
+      }
+    } else {
+      document.getElementById('feed-area').scrollTop = 0;
+    }
+  },
+
+  // ── Active month tracking ─────────────────────────────────────────
+  _updateActiveMonth() {
+    if (this._visibleDates.size === 0) return;
+    const fa = document.getElementById('feed-area');
+    const centerY = fa.getBoundingClientRect().top + fa.clientHeight / 2;
+
+    let closestDate = null;
+    let closestDist = Infinity;
+    this._visibleDates.forEach(date => {
+      const card = document.querySelector(`.feed-card[data-date="${date}"]`);
+      if (!card) return;
+      const rect = card.getBoundingClientRect();
+      const dist = Math.abs((rect.top + rect.height / 2) - centerY);
+      if (dist < closestDist) { closestDist = dist; closestDate = date; }
+    });
+
+    if (!closestDate) return;
+    const ym = this.fmtDate(closestDate).ym;
+    if (ym !== this._activeYM) this._highlightCalMonth(ym);
+  },
+
+  // ── Card helpers ──────────────────────────────────────────────────
+  _entryIsEmpty(e) {
+    if (e.date === this.today()) return false; // today always shown
+    return !e.preview && !e.wellness && !e.breakfast && !e.lunch && !e.dinner &&
+           e.weight == null && !e.calories && !e.workout && !(e.sex === 1) &&
+           (!e.alcohol || e.alcohol === '0');
+  },
+
+  _makeCard(e) {
+    const card = document.createElement('div');
+    const isEmpty = this._entryIsEmpty(e);
+    card.className = 'feed-card ' + (e.preview || e.date === this.today() ? 'feed-card--filled' : 'feed-card--empty');
+    if (isEmpty) card.dataset.empty = 'true';
+    card.dataset.date = e.date;
+    card.innerHTML = this._renderCompact(e);
+    const _dow = new Date(e.date + 'T12:00:00').getDay(); // 0=Sun
+    const _dayIdx = (_dow + 6) % 7;                       // Mon=0 … Sun=6
+    card.style.setProperty('--notch-x', ((_dayIdx + 0.5) / 7 * 100).toFixed(2) + '%');
+    card.dataset.dow = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'][_dayIdx];
+    if (_dayIdx === 0) card.classList.add('notch-monday');
+    if (_dayIdx === 6) card.classList.add('notch-sunday');
+    if (this._visObs) this._visObs.observe(card);
+    card.addEventListener('click', evt => {
+      if (evt.target.closest('.btn-unlock')) {
+        this.unlockEditor();
+      } else if (evt.target.closest('.btn-relock')) {
+        this.relockEditor();
+      } else if (evt.target.closest('.fc-editor-header') && !evt.target.closest('.entry-menu')) {
+        this.collapseCard(e.date);
+      } else if (!evt.target.closest('.fc-editor')) {
+        if (card.classList.contains('expanded')) this.collapseCard(e.date);
+        else this.expandCard(e.date);
+      }
+    });
+    return card;
+  },
+
+  _teardownTodayWrapper() {
+    const wrapper = document.getElementById('today-wrapper');
+    if (!wrapper) return;
+    const feed = document.getElementById('feed');
+    const card = wrapper.querySelector('.feed-card[data-date]');
+    if (card) feed.insertBefore(card, wrapper);
+    wrapper.remove();
+  },
+
+  _insertTodayDivider() {
+    document.getElementById('today-sentinel')?.remove();
+    this._teardownTodayWrapper();
+
+    if (this._pastObsCard && this._pastObs) this._pastObs.unobserve(this._pastObsCard);
+    this._pastObsCard = null;
+
+    const todayCard = document.querySelector(`.feed-card[data-date="${this.today()}"]`);
+    if (!todayCard) return;
+
+    // Wrap today's card in the fancy today container
+    const wrapper = document.createElement('div');
+    wrapper.id = 'today-wrapper';
+    const lbl = document.createElement('div');
+    lbl.id = 'today-label';
+    lbl.textContent = 'Today';
+    todayCard.parentNode.insertBefore(wrapper, todayCard);
+    wrapper.appendChild(lbl);
+    wrapper.appendChild(todayCard);
+
+    this._pastObsCard = todayCard;
+    if (this._pastObs) this._pastObs.observe(todayCard);
+
+    // Sentinel right after the wrapper — becoming visible triggers future-entry loading
+    const sentinel = document.createElement('div');
+    sentinel.id = 'today-sentinel';
+    sentinel.style.cssText = 'height:1px;width:100%;';
+    wrapper.insertAdjacentElement('afterend', sentinel);
+    if (this._todayObs) this._todayObs.observe(sentinel);
+
+    // Nudge wrapper down if the TODAY badge overlaps the card's day-name notch tab
+    requestAnimationFrame(() => {
+      const badge = document.getElementById('today-label');
+      const notchEl = todayCard; // notch is ::before pseudo — approximate via card top edge
+      if (!badge || !notchEl) return;
+      const badgeRect  = badge.getBoundingClientRect();
+      const notchRight = notchEl.getBoundingClientRect().left +
+                         parseFloat(todayCard.style.getPropertyValue('--notch-x') || '50') / 100 *
+                         notchEl.offsetWidth + notchEl.offsetWidth / 7 / 2;
+      const notchLeft  = notchRight - notchEl.offsetWidth / 7;
+      const overlap = badgeRect.right > notchLeft && badgeRect.left < notchRight;
+      wrapper.style.paddingTop = overlap ? '46px' : '';
+    });
+  },
+
+  _entryHasContent(e) {
+    if (e.preview || e.wellness || e.breakfast || e.lunch || e.dinner ||
+        e.weight || e.calories || e.workout || e.sex) return true;
+    return this._phases.some(p =>
+      e.date >= p.start_date && (!p.end_date || e.date <= p.end_date)
     );
-
-    document.getElementById('save-msg').classList.remove('show');
-    document.getElementById('content').scrollTop = 0;
   },
 
-  fillForm(e) {
-    const set = (id, v) => { document.getElementById(id).value = v || ''; };
-    set('f-log',       e.log);
-    set('f-breakfast', e.breakfast);
-    set('f-lunch',     e.lunch);
-    set('f-dinner',    e.dinner);
-    set('f-alcohol',   e.alcohol);
-    set('f-weight',    e.weight || '');
-    set('f-calories',  e.calories);
-    set('f-workout',   e.workout);
-    set('f-gerd',      e.gerd);
-
-    this.sexOn    = !!e.sex;
-    this.wellness = e.wellness || null;
-    this.renderSex();
-    this.renderWellness();
+  _appendCard(e) {
+    if (this._feedDates.has(e.date)) return;
+    this._feedDates.add(e.date);
+    document.getElementById('feed').appendChild(this._makeCard(e));
   },
 
-  collectForm() {
-    const v = id => document.getElementById(id).value.trim();
+  _renderCompact(e) {
+    const fmt = this.fmtDate(e.date);
+    const isToday = e.date === this.today();
+    const dotCls = e.wellness === 'Good' ? 'd-good'
+                 : e.wellness === 'Meh'  ? 'd-meh'
+                 : e.wellness === 'Bad'  ? 'd-bad' : 'd-none';
+    const hasData = !e.preview && (e.wellness || e.breakfast || e.lunch || e.dinner ||
+                    e.weight != null || e.calories || e.workout || e.sex === 1 || e.alcohol);
+    const preview = e.preview
+      ? `<div class="fc-preview">${this._searchQuery ? this.highlight(e.preview, this._searchQuery) : this._esc(e.preview)}</div>`
+      : `<div class="fc-no-entry">${hasData ? 'No entry written, but diet and health data exists' : 'No entry written'}</div>`;
+    const dateLabel = isToday ? `Today is ${fmt.mini} 😊` : fmt.mini;
+
+    return `
+      <div class="fc-compact">
+        <div class="entry-date${isToday ? ' entry-date-today' : ''}">${dateLabel}</div>
+        ${preview}
+      </div>`;
+  },
+
+  // ── Expand / collapse ─────────────────────────────────────────────
+  async expandCard(dateStr) {
+    if (this._expandedDate === dateStr) return;
+    if (this._expandedDate) this.collapseCard(this._expandedDate);
+
+    let card = document.querySelector(`.feed-card[data-date="${dateStr}"]`);
+    if (!card) {
+      await this._insertCardAt(dateStr);
+      card = document.querySelector(`.feed-card[data-date="${dateStr}"]`);
+      if (!card) return;
+    }
+
+    this._expandedDate = dateStr;
+    card.classList.add('expanded');
+
+    const entry = await fetch(`/api/entry/${dateStr}`).then(r => r.json());
+    const e = entry || {};
+    this._edSexOn      = !!e.sex;
+    this._edCalRating  = e.calories || null;
+    this._edAlcohol    = e.alcohol != null ? String(e.alcohol) : '0';
+
+    const ed = document.createElement('div');
+    ed.className = 'fc-editor';
+    ed.id = 'active-editor';
+    ed.innerHTML = this._renderEditor(dateStr, e);
+    card.appendChild(ed);
+    this._renderEdSex();
+    this._renderEdCalRating();
+    this._renderEdAlcohol();
+    this._attachAutosave();
+
+    const nb = await fetch(`/api/nearby?date=${dateStr}`).then(r => r.json());
+    this._prevDate = nb.prev;
+    this._nextDate = nb.next;
+
+    this._highlightCalMonth(this.fmtDate(dateStr).ym);
+    setTimeout(() => card.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 60);
+    requestAnimationFrame(() => this._syncPhaseBanners());
+  },
+
+  collapseCard(dateStr) {
+    const card = document.querySelector(`.feed-card[data-date="${dateStr}"]`);
+    if (card) {
+      card.classList.remove('expanded');
+      const ed = card.querySelector('.fc-editor');
+      if (ed) ed.remove();
+    }
+    if (this._expandedDate === dateStr) this._expandedDate = null;
+    requestAnimationFrame(() => this._syncPhaseBanners());
+  },
+
+  async _insertCardAt(dateStr) {
+    if (this._feedDates.has(dateStr)) return;
+    const entry = await fetch(`/api/entry/${dateStr}`).then(r => r.json());
+    const e = entry || {};
+    const card = this._makeCard({
+      date: dateStr, wellness: e.wellness, breakfast: e.breakfast,
+      lunch: e.lunch, dinner: e.dinner, weight: e.weight,
+      calories: e.calories, workout: e.workout, sex: e.sex,
+      preview: (e.log||'').slice(0,220),
+    });
+    this._feedDates.add(dateStr);
+    const feed = document.getElementById('feed');
+    const after = [...feed.querySelectorAll('.feed-card')].find(c => c.dataset.date > dateStr);
+    if (after) feed.insertBefore(card, after);
+    else feed.appendChild(card);
+  },
+
+  _renderEditor(dateStr, e) {
+    const fmt    = this.fmtDate(dateStr);
+    const locked = dateStr.slice(0, 4) < String(new Date().getFullYear());
+
+    const LOCK_CLOSED = `<svg xmlns="http://www.w3.org/500/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="11" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><circle cx="12" cy="16" r="1.5" fill="currentColor" stroke="none"/><rect x="11.1" y="17" width="1.8" height="3" rx="0.5" fill="currentColor" stroke="none"/></svg>`;
+
+    if (locked) {
+      return `
+        <div class="entry-date">
+          ${fmt.mini}
+          <button class="btn-unlock" title="Unlock to edit">${LOCK_CLOSED}</button>
+        </div>
+        ${e.log ? `<div class="fc-preview" style="margin-bottom:0">${this._esc(e.log)}</div>` : ''}`;
+    }
+
+    return this._renderEditorForm(dateStr, e);
+  },
+
+  _renderEditorForm(dateStr, e) {
+    const fmt = this.fmtDate(dateStr);
+    const wasLocked = dateStr.slice(0, 4) < String(new Date().getFullYear());
+    const isToday   = dateStr === this.today();
+    const LOCK_OPEN = wasLocked ? `<svg xmlns="http://www.w3.org/500/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="11" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0"/><circle cx="12" cy="16" r="1.5" fill="currentColor" stroke="none"/><rect x="11.1" y="17" width="1.8" height="3" rx="0.5" fill="currentColor" stroke="none"/></svg>` : '';
+    return `
+      <div class="fc-editor-header">
+        <div class="entry-date${isToday ? ' entry-date-today' : ''}">${isToday ? `Today is ${fmt.mini} 😊` : fmt.mini}${wasLocked ? `<span class="btn-lock-icon btn-relock" title="Re-lock entry">${LOCK_OPEN}</span>` : ''}</div>
+        <div class="entry-menu">
+          <button class="entry-menu-btn" onclick="App.toggleEntryMenu(event)">⋯</button>
+          <div class="entry-menu-dropdown" id="ae-menu">
+            <button class="entry-menu-item" onclick="App.openAddPhasePopup('${dateStr}', event)">Add a phase</button>
+            <button class="entry-menu-item danger" onclick="App.clearExpanded()">Clear day</button>
+          </div>
+        </div>
+      </div>
+      <div class="section">
+        <textarea class="ae-log" data-field="log" placeholder="${this._logPlaceholder(dateStr)}">${this._esc(e.log)}</textarea>
+      </div>
+      <div class="section">
+        <div class="sec-label">Diet</div>
+        <div class="food-grid">
+          <div class="fld"><div class="fld-label">Breakfast</div><textarea data-field="breakfast">${this._esc(e.breakfast)}</textarea></div>
+          <div class="fld"><div class="fld-label">Lunch</div><textarea data-field="lunch">${this._esc(e.lunch)}</textarea></div>
+          <div class="fld"><div class="fld-label">Dinner</div><textarea data-field="dinner">${this._esc(e.dinner)}</textarea></div>
+        </div>
+        <div class="diet-bottom">
+          <div class="fld"><div class="fld-label">Number of Alcoholic Drinks</div><div class="drink-btns">${[0,1,2,3,4,5,6,7,8,9].map(n=>`<button class="drink-btn" id="ae-d-${n}" onclick="App.setEdAlcohol('${n}')">${n}</button>`).join('')}<button class="drink-btn" id="ae-d-10p" onclick="App.setEdAlcohol('10+')">10+</button></div></div>
+          <div class="fld"><div class="fld-label">Calories</div><div class="drink-btns"><button class="drink-btn" id="ae-c-good" onclick="App.setEdCalRating('Good')">Good</button><button class="drink-btn" id="ae-c-meh" onclick="App.setEdCalRating('Meh')">Meh</button><button class="drink-btn" id="ae-c-bad" onclick="App.setEdCalRating('Bad')">Bad</button></div></div>
+        </div>
+      </div>
+      <div class="section">
+        <div class="sec-label">Health</div>
+        <div class="health-row">
+          <div class="fld"><div class="fld-label">Weight</div><input type="number" class="text-input" data-field="weight" step="0.1" value="${e.weight||''}"></div>
+          <div class="fld"><div class="fld-label">Workout / Steps</div><input type="text" class="text-input" data-field="workout" value="${this._esc(e.workout)}"></div>
+          <div class="fld"><div class="fld-label">Ailments</div><input type="text" class="text-input" data-field="wellness" value="${this._esc(e.wellness)}"></div>
+          <div class="fld sex-wrap"><div class="fld-label">Sex</div><button class="sex-toggle" id="ae-sex-btn" onclick="App.toggleEdSex()">💕</button></div>
+        </div>
+      </div>
+      <div class="action-bar">
+        <span class="save-msg" id="ae-save-msg"></span>
+      </div>`;
+  },
+
+  _logPlaceholder(dateStr) {
+    const DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+    const today = this.today();
+    const diff = Math.round((new Date(dateStr + 'T12:00:00') - new Date(today + 'T12:00:00')) / 86400000);
+    const dow = DAYS[new Date(dateStr + 'T12:00:00').getDay()];
+    if (diff === 0)              return 'What happened today?';
+    if (diff === -1)             return 'What happened yesterday?';
+    if (diff === 1)              return "What's happening tomorrow?";
+    if (diff >= -6 && diff < 0)  return `What happened ${dow}?`;
+    if (diff <= 6  && diff > 0)  return `What's happening ${dow}?`;
+    if (diff >= -13 && diff < 0) return `What happened last ${dow}?`;
+    if (diff <= 13 && diff > 0)  return `What's happening next ${dow}?`;
+    return diff < 0 ? 'What happened?' : "What's happening?";
+  },
+
+  _esc(s) { return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); },
+
+  _edField(name) {
+    const ed = document.getElementById('active-editor');
+    return ed ? ed.querySelector(`[data-field="${name}"]`) : null;
+  },
+
+  _collectEditor() {
+    const v = n => (this._edField(n)||{}).value||'';
     return {
-      log:       v('f-log'),
-      breakfast: v('f-breakfast'),
-      lunch:     v('f-lunch'),
-      dinner:    v('f-dinner'),
-      alcohol:   v('f-alcohol'),
-      weight:    parseFloat(v('f-weight')) || null,
-      calories:  v('f-calories'),
-      sex:       this.sexOn,
-      workout:   v('f-workout'),
-      wellness:  this.wellness,
-      gerd:      v('f-gerd'),
+      log: v('log'), breakfast: v('breakfast'), lunch: v('lunch'), dinner: v('dinner'),
+      alcohol: this._edAlcohol, weight: parseFloat(v('weight'))||null,
+      calories: this._edCalRating, sex: this._edSexOn,
+      workout: v('workout'), wellness: v('wellness'),
     };
   },
 
-  // ── Save / Delete ──────────────────────────────────────────────────
-  async save() {
-    try {
-      await fetch(`/api/entry/${this.cur}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(this.collectForm()),
-      });
-      this._dirty = false;
-      document.getElementById('new-badge').style.display = 'none';
-      this.showMsg('Saved ✓', 'ok');
-      await this.loadSidebar();
-    } catch {
-      this.showMsg('Save failed', 'err');
-    }
+  async unlockEditor() {
+    const ed = document.getElementById('active-editor');
+    if (!ed || !this._expandedDate) return;
+    const dateStr = this._expandedDate;
+    const entry = await fetch(`/api/entry/${dateStr}`).then(r => r.json());
+    const e = entry || {};
+    this._edSexOn    = !!e.sex;
+    this._edCalRating = e.calories || null;
+    this._edAlcohol   = e.alcohol != null ? String(e.alcohol) : '0';
+    ed.className = 'fc-editor';
+    ed.innerHTML = this._renderEditorForm(dateStr, e);
+    this._renderEdSex();
+    this._renderEdCalRating();
+    this._renderEdAlcohol();
+    this._attachAutosave();
   },
 
-  async deleteEntry() {
-    if (!confirm(`Delete entry for ${this.cur}?`)) return;
-    await fetch(`/api/entry/${this.cur}`, { method: 'DELETE' });
-    this.fillForm({});
-    document.getElementById('new-badge').style.display = '';
-    this._dirty = false;
-    await this.loadSidebar();
+  async relockEditor() {
+    const ed = document.getElementById('active-editor');
+    if (!ed || !this._expandedDate) return;
+    const dateStr = this._expandedDate;
+    const entry = await fetch(`/api/entry/${dateStr}`).then(r => r.json());
+    ed.innerHTML = this._renderEditor(dateStr, entry || {});
   },
 
-  showMsg(txt, cls) {
-    const el = document.getElementById('save-msg');
-    el.textContent = txt;
-    el.className = `save-msg show ${cls}`;
-    setTimeout(() => el.classList.remove('show'), 2800);
+  _scheduleAutosave() {
+    const msg = document.getElementById('ae-save-msg');
+    if (msg) { msg.textContent = 'Saving…'; msg.className = 'save-msg show'; }
+    clearTimeout(this._autosaveTmr);
+    this._autosaveTmr = setTimeout(() => this.saveExpanded(), 800);
   },
 
-  // ── Navigation ─────────────────────────────────────────────────────
-  async navPrev() { if (this.prevDate) await this.loadEntry(this.prevDate); },
-  async navNext() { if (this.nextDate) await this.loadEntry(this.nextDate); },
-
-  goToDate(s) { if (s) this.loadEntry(s); },
-
-  openDatePicker() {
-    const el = document.getElementById('date-input-hidden');
-    try { el.showPicker(); } catch { el.click(); }
-  },
-
-  // ── Wellness ───────────────────────────────────────────────────────
-  setWellness(val) {
-    this.wellness = (this.wellness === val) ? null : val;
-    this.renderWellness();
-    this.dirty();
-  },
-
-  renderWellness() {
-    ['Good','Meh','Bad'].forEach(w => {
-      const btn = document.getElementById('w-' + w.toLowerCase());
-      btn.className = 'wbtn';
-      if (this.wellness === w) btn.classList.add('w-' + w.toLowerCase());
+  setEdAlcohol(val) { this._edAlcohol = val; this._renderEdAlcohol(); this._scheduleAutosave(); },
+  _renderEdAlcohol() {
+    const colorOf = v => v === '0' ? 'd-good' : v === '10+' ? 'd-bad' : 'd-meh';
+    ['0','1','2','3','4','5','6','7','8','9','10+'].forEach(v => {
+      const btn = document.getElementById(v === '10+' ? 'ae-d-10p' : `ae-d-${v}`);
+      if (!btn) return;
+      btn.className = `drink-btn ${colorOf(v)}${this._edAlcohol === v ? ' active' : ''}`;
     });
   },
 
-  // ── Sex ────────────────────────────────────────────────────────────
-  toggleSex() {
-    this.sexOn = !this.sexOn;
-    this.renderSex();
-    this.dirty();
-  },
-  renderSex() {
-    document.getElementById('sex-btn').classList.toggle('on', this.sexOn);
-  },
-
-  // ── Dirty flag ─────────────────────────────────────────────────────
-  dirty() {
-    this._dirty = true;
-    document.getElementById('save-msg').classList.remove('show');
-  },
-
-  // ── Sidebar ────────────────────────────────────────────────────────
-  async loadSidebar(page) {
-    if (page !== undefined) this._sbPage = page;
-
-    const params = new URLSearchParams({ page: this._sbPage, q: this._sbQuery });
-    const data = await fetch(`/api/entries?${params}`).then(r => r.json());
-
-    this._sbPages = data.pages;
-    const list = document.getElementById('entries-list');
-    list.innerHTML = '';
-
-    if (!data.entries.length) {
-      list.innerHTML = `<div class="sb-empty">${this._sbQuery ? 'No results' : 'No entries yet'}</div>`;
-    } else {
-      data.entries.forEach(e => {
-        const el = document.createElement('div');
-        el.className = 'entry-row' + (e.date === this.cur ? ' active' : '');
-        el.dataset.date = e.date;
-        el.onclick = () => this.loadEntry(e.date);
-
-        const dotCls = e.wellness === 'Good' ? 'd-good'
-                     : e.wellness === 'Meh'  ? 'd-meh'
-                     : e.wellness === 'Bad'  ? 'd-bad' : 'd-none';
-
-        const preview = this._sbQuery
-          ? this.highlight(e.preview || '', this._sbQuery)
-          : (e.preview || '—');
-
-        el.innerHTML = `
-          <div class="e-dot ${dotCls}"></div>
-          <div class="e-meta">
-            <div class="e-date">${this.fmtDate(e.date).sb}</div>
-            <div class="e-preview">${preview}</div>
-          </div>`;
-        list.appendChild(el);
+  _attachAutosave() {
+    const ed = document.getElementById('active-editor');
+    if (!ed) return;
+    ed.querySelectorAll('textarea, input').forEach(el => {
+      el.addEventListener('input', () => this._scheduleAutosave());
+    });
+    const logTa = ed.querySelector('textarea[data-field="log"]');
+    if (logTa) {
+      logTa.addEventListener('input', () => {
+        const card = ed.closest('.feed-card');
+        if (!card) return;
+        const filled = logTa.value.trim() !== '';
+        card.classList.toggle('feed-card--filled', filled);
+        card.classList.toggle('feed-card--empty', !filled);
       });
     }
-
-    document.getElementById('pg-prev').disabled = this._sbPage <= 1;
-    document.getElementById('pg-next').disabled = this._sbPage >= this._sbPages;
-    document.getElementById('pg-info').textContent = `${data.total} entries`;
-    document.getElementById('sb-title').textContent =
-      this._sbQuery ? `"${this._sbQuery}"` : 'Recent';
-    document.getElementById('sb-count').textContent =
-      data.pages > 1 ? `p.${this._sbPage}/${data.pages}` : '';
   },
 
-  sbPage(delta) {
-    const p = this._sbPage + delta;
-    if (p >= 1 && p <= this._sbPages) this.loadSidebar(p);
+  setEdCalRating(val) { this._edCalRating = (this._edCalRating===val)?null:val; this._renderEdCalRating(); this._scheduleAutosave(); },
+  _renderEdCalRating() {
+    ['Good','Meh','Bad'].forEach(w => {
+      const btn = document.getElementById('ae-c-'+w.toLowerCase());
+      if (!btn) return;
+      btn.className = `drink-btn d-${w.toLowerCase()}${this._edCalRating===w ? ' active' : ''}`;
+    });
+  },
+
+  toggleEdSex() { this._edSexOn=!this._edSexOn; this._renderEdSex(); this._scheduleAutosave(); },
+  _renderEdSex() { const b=document.getElementById('ae-sex-btn'); if(b) b.classList.toggle('on',this._edSexOn); },
+
+  async saveExpanded() {
+    if (!this._expandedDate) return;
+    clearTimeout(this._autosaveTmr);
+    const dateStr = this._expandedDate;
+    const msg = document.getElementById('ae-save-msg');
+    if (msg) { msg.textContent = 'Saving…'; msg.className = 'save-msg show'; }
+    try {
+      const data = this._collectEditor();
+      await fetch(`/api/entry/${dateStr}`, {
+        method:'PUT', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify(data),
+      });
+      const card = document.querySelector(`.feed-card[data-date="${dateStr}"]`);
+      if (card) {
+        const compact = card.querySelector('.fc-compact');
+        if (compact) {
+          const tmp = document.createElement('div');
+          tmp.innerHTML = this._renderCompact({
+            date: dateStr, wellness: this._edWellness,
+            preview: data.log || '',
+          });
+          compact.replaceWith(tmp.firstElementChild);
+        }
+      }
+      if (msg) { msg.textContent = 'Saved ✓'; msg.className = 'save-msg show ok'; setTimeout(() => msg.classList.remove('show'), 2000); }
+      this._loadCalendar();
+    } catch {
+      if (msg) { msg.textContent = 'Save failed'; msg.className = 'save-msg show err'; }
+    }
+  },
+
+  async deleteExpanded() {
+    if (!this._expandedDate) return;
+    if (!confirm(`Delete entry for ${this._expandedDate}?`)) return;
+    const dateStr = this._expandedDate;
+    await fetch(`/api/entry/${dateStr}`,{method:'DELETE'});
+    this.collapseCard(dateStr);
+    const card = document.querySelector(`.feed-card[data-date="${dateStr}"]`);
+    if (card) card.remove();
+    this._feedDates.delete(dateStr);
+    this._loadCalendar();
+  },
+
+  toggleEntryMenu(e) {
+    if (e) e.stopPropagation();
+    document.getElementById('ae-menu')?.classList.toggle('open');
+  },
+
+  async clearExpanded() {
+    if (!this._expandedDate) return;
+    document.getElementById('ae-menu')?.classList.remove('open');
+    const dateStr = this._expandedDate;
+    await fetch(`/api/entry/${dateStr}`, {
+      method: 'PUT', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ log: null, breakfast: null, lunch: null, dinner: null,
+        alcohol: '0', weight: null, calories: null, sex: false, workout: null, wellness: null }),
+    });
+    if (!this._showEmptyDays) {
+      this.collapseCard(dateStr);
+      const card = document.querySelector(`.feed-card[data-date="${dateStr}"]`);
+      if (card) card.remove();
+      this._feedDates.delete(dateStr);
+      this._syncPhaseBanners();
+    } else {
+      this.collapseCard(dateStr);
+      await this.expandCard(dateStr);
+    }
+    this._loadCalendar();
+  },
+
+  async navPrev() { if (this._prevDate) await this.jumpToDate(this._prevDate); },
+  async navNext() { if (this._nextDate) await this.jumpToDate(this._nextDate); },
+
+  async jumpToDate(dateStr) {
+    if (!dateStr) return;
+    if (this._feedDates.has(dateStr)) await this.expandCard(dateStr);
+    else { await this._insertCardAt(dateStr); await this.expandCard(dateStr); }
+  },
+
+  _findFirstVisibleDateInMonth(ym) {
+    const prefix = ym + '-';
+    const cards = [...document.querySelectorAll(`#feed .feed-card[data-date^="${prefix}"]`)];
+    for (const card of cards) {
+      if (this._showEmptyDays || card.dataset.empty !== 'true') return card.dataset.date;
+    }
+    return null;
+  },
+
+  async jumpToMonth(year, month) {
+    const ym    = `${year}-${String(month).padStart(2,'0')}`;
+    const after = `${ym}-01`;
+    const target = this._showEmptyDays ? after : this._findFirstVisibleDateInMonth(ym) || after;
+    this._highlightCalMonth(ym);
+
+    const card = document.querySelector(`.feed-card[data-date="${target}"]`);
+    if (card) {
+      await this.resetFeed(target);
+      return;
+    }
+
+    if (!this._showEmptyDays) {
+      const data = await fetch(`/api/entries?content_only=1&after=${after}&limit=1`).then(r => r.json());
+      if (data.entries && data.entries.length > 0) {
+        await this._loadFeed(data.entries[0].date);
+        return;
+      }
+      await this._loadFeed(after);
+      return;
+    }
+
+    const windowStart = this._dateAdd(after, -this._windowChunk);
+    const windowEnd   = this._dateAdd(after, this._windowChunk);
+    await this._loadWindow(windowStart, windowEnd, target);
+  },
+
+  // ── View mode ─────────────────────────────────────────────────────
+  _viewMode: 'timeline',
+  _monthViewYear: null,
+  _monthViewMonth: null,
+  _mvReturnTarget: null,
+
+  async setViewMode(mode) {
+    if (mode === this._viewMode) return;
+    const prev = this._viewMode;
+    if (prev === 'month') {
+      this._mvReturnTarget = this._expandedDate
+        ? this._expandedDate
+        : `${this._monthViewYear}-${String(this._monthViewMonth).padStart(2,'0')}-01`;
+      if (this._expandedDate) this._mvCloseDrawer(true);
+    }
+    if (mode === 'month') {
+      const ym = this._activeYM ||
+        this.fmtDate(this._getAnchorDate() || this._expandedDate || this.today()).ym;
+      const [yr, mo] = ym.split('-').map(Number);
+      this._monthViewYear  = yr;
+      this._monthViewMonth = mo;
+      if (this._expandedDate) this.collapseCard(this._expandedDate);
+    }
+    this._viewMode = mode;
+    const isTimeline = mode === 'timeline';
+    const isMonth    = mode === 'month';
+    const isPhases   = mode === 'phases';
+    document.getElementById('feed-inner').style.display   = isTimeline ? '' : 'none';
+    document.getElementById('month-view').style.display   = isMonth ? 'flex' : 'none';
+    document.getElementById('phases-view').style.display  = isPhases ? 'flex' : 'none';
+    document.getElementById('vt-timeline').classList.toggle('active', isTimeline);
+    document.getElementById('vt-month').classList.toggle('active', isMonth);
+    document.getElementById('vt-phases').classList.toggle('active', isPhases);
+    document.getElementById('feed-area').classList.toggle('phases-mode', isPhases);
+    if (isTimeline) await this._loadFeed(prev === 'month' ? this._mvReturnTarget : null);
+    else if (isMonth) this._enterMonthView();
+    else if (isPhases) await this._enterPhasesView();
+  },
+
+  // ── Month view ────────────────────────────────────────────────────
+  _enterMonthView() {
+    if (!this._monthViewYear) {
+      const t = new Date();
+      this._monthViewYear  = t.getFullYear();
+      this._monthViewMonth = t.getMonth() + 1;
+    }
+    this._renderMonthView();
+  },
+
+  _renderMonthView() {
+    const year  = this._monthViewYear;
+    const month = this._monthViewMonth;
+    const today = this.today();
+    const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    const DOW_LABELS  = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+    const firstDow    = new Date(year, month - 1, 1).getDay();
+    const daysInMonth = new Date(year, month, 0).getDate();
+    const daysInPrev  = new Date(year, month - 1, 0).getDate();
+    const rows        = Math.ceil((firstDow + daysInMonth) / 7);
+    let cells = '';
+    for (let i = firstDow - 1; i >= 0; i--)
+      cells += `<div class="mv-cell mv-cell--other-month"><div class="mv-cell-num">${daysInPrev - i}</div></div>`;
+    for (let d = 1; d <= daysInMonth; d++) {
+      const ds = `${year}-${String(month).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+      cells += `<div class="mv-cell${ds===today?' mv-cell--today':''}" data-mv-date="${ds}" onclick="App._mvOpenDay('${ds}')"><div class="mv-cell-num">${d}</div></div>`;
+    }
+    const trailing = rows * 7 - firstDow - daysInMonth;
+    for (let d = 1; d <= trailing; d++)
+      cells += `<div class="mv-cell mv-cell--other-month"><div class="mv-cell-num">${d}</div></div>`;
+    const mv = document.getElementById('month-view');
+    mv.style.flexDirection = 'column';
+    mv.style.alignItems = 'center';
+    mv.innerHTML = `
+      <div class="mv-header">
+        <button class="mv-nav-btn" onclick="App._mvPrev()">‹</button>
+        <button class="mv-nav-btn" onclick="App._mvNext()">›</button>
+        <div class="mv-title">${MONTH_NAMES[month-1]} ${year}</div>
+        <button class="mv-today-btn" onclick="App._mvGoToday()">Today</button>
+      </div>
+      <div class="mv-dow-row">${DOW_LABELS.map(d=>`<div class="mv-dow-label">${d}</div>`).join('')}</div>
+      <div class="mv-grid">${cells}</div>`;
+    this._mvRefreshCells();
+  },
+
+  async _mvRefreshCells() {
+    const year = this._monthViewYear, month = this._monthViewMonth;
+    const pad = n => String(n).padStart(2,'0');
+    const from = `${year}-${pad(month)}-01`, to = `${year}-${pad(month)}-${new Date(year,month,0).getDate()}`;
+    const rows = await fetch(`/api/entries/bulk?from=${from}&to=${to}`).then(r=>r.json());
+    if (this._monthViewYear!==year||this._monthViewMonth!==month) return;
+    const byDate = new Map(rows.map(e=>[e.date,e]));
+    document.querySelectorAll('.mv-cell[data-mv-date]').forEach(cell => {
+      const e = byDate.get(cell.dataset.mvDate);
+      if (!e) return;
+      const hasLog = !!(e.preview&&e.preview.trim());
+      const hasData = !!(e.wellness||e.breakfast||e.lunch||e.dinner||e.weight!=null||e.calories||e.workout||e.sex===1||(e.alcohol&&e.alcohol!=='0'));
+      if (!hasLog&&!hasData) return;
+      const numEl = cell.querySelector('.mv-cell-num');
+      if (hasLog) {
+        cell.classList.add('mv-cell--has-entry');
+        const p = document.createElement('div'); p.className='mv-cell-preview'; p.textContent=e.preview.trim();
+        numEl.insertAdjacentElement('afterend',p);
+      } else {
+        cell.classList.add('mv-cell--data-only');
+        const inds = document.createElement('div'); inds.className='mv-cell-indicators';
+        inds.innerHTML = this._mvMakeIndicators(e);
+        numEl.insertAdjacentElement('afterend',inds);
+      }
+    });
+  },
+
+  _mvMakeIndicators(e) {
+    const p=[];
+    const wCls=e.wellness==='Good'?'mv-ind--good':e.wellness==='Meh'?'mv-ind--meh':e.wellness==='Bad'?'mv-ind--bad':null;
+    if(wCls) p.push(`<span class="mv-ind ${wCls}"></span>`);
+    if(e.breakfast||e.lunch||e.dinner) p.push('<span class="mv-ind mv-ind--food"></span>');
+    if(e.weight!=null||e.workout) p.push('<span class="mv-ind mv-ind--health"></span>');
+    if(e.alcohol&&e.alcohol!=='0') p.push('<span class="mv-ind mv-ind--drink"></span>');
+    return p.join('');
+  },
+
+  _mvPrev() { if(this._monthViewMonth===1){this._monthViewYear--;this._monthViewMonth=12;}else this._monthViewMonth--; this._renderMonthView(); },
+  _mvNext() { if(this._monthViewMonth===12){this._monthViewYear++;this._monthViewMonth=1;}else this._monthViewMonth++; this._renderMonthView(); },
+  _mvGoToday() { const t=new Date(); this._monthViewYear=t.getFullYear(); this._monthViewMonth=t.getMonth()+1; this._renderMonthView(); },
+
+  _mvInitSwipe() {
+    const drawer=document.getElementById('mv-drawer');
+    let startX=0,startY=0;
+    drawer.addEventListener('touchstart',e=>{startX=e.touches[0].clientX;startY=e.touches[0].clientY;},{passive:true});
+    drawer.addEventListener('touchend',e=>{
+      const dx=e.changedTouches[0].clientX-startX,dy=e.changedTouches[0].clientY-startY;
+      if(Math.abs(dx)>Math.abs(dy)&&Math.abs(dx)>55){if(dx<0)this._mvNavNext();else this._mvNavPrev();}
+    },{passive:true});
+  },
+
+  _mvNavPrev() { if(this._expandedDate) this._mvNavTo(this._dateAdd(this._expandedDate,-1)); },
+  _mvNavNext() { if(this._expandedDate) this._mvNavTo(this._dateAdd(this._expandedDate, 1)); },
+
+  async _mvNavTo(dateStr) {
+    if(!this._expandedDate||dateStr===this._expandedDate) return;
+    this._expandedDate=dateStr;
+    const body=document.getElementById('active-editor');
+    if(!body) return;
+    body.style.transition='opacity 0.1s'; body.style.opacity='0';
+    const entry=await fetch(`/api/entry/${dateStr}`).then(r=>r.json());
+    if(this._expandedDate!==dateStr) return;
+    const newY=parseInt(dateStr.slice(0,4)),newM=parseInt(dateStr.slice(5,7));
+    if(newY!==this._monthViewYear||newM!==this._monthViewMonth){this._monthViewYear=newY;this._monthViewMonth=newM;this._renderMonthView();}
+    const e=entry||{};
+    this._edSexOn=!!e.sex; this._edCalRating=e.calories||null; this._edAlcohol=e.alcohol!=null?String(e.alcohol):'0';
+    body.innerHTML=this._renderEditor(dateStr,e);
+    this._renderEdSex(); this._renderEdCalRating(); this._renderEdAlcohol(); this._attachAutosave();
+    requestAnimationFrame(()=>{body.style.transition='opacity 0.15s';body.style.opacity='1';});
+  },
+
+  async _mvOpenDay(dateStr) {
+    if(this._expandedDate) this._mvCloseDrawer(true);
+    this._expandedDate=dateStr;
+    const overlay=document.getElementById('mv-drawer-overlay'),drawer=document.getElementById('mv-drawer');
+    const body=document.getElementById('mv-drawer-body');
+    if(!body) return;
+    body.id='mv-drawer-body';
+    body.innerHTML='<div style="padding:20px;font-family:Lora,serif;font-size:13px;color:var(--muted)">Loading…</div>';
+    overlay.classList.add('open'); drawer.classList.add('open');
+    const entry=await fetch(`/api/entry/${dateStr}`).then(r=>r.json());
+    if(this._expandedDate!==dateStr) return;
+    const e=entry||{};
+    this._edSexOn=!!e.sex; this._edCalRating=e.calories||null; this._edAlcohol=e.alcohol!=null?String(e.alcohol):'0';
+    body.id='active-editor'; body.className='fc-editor';
+    body.innerHTML=this._renderEditor(dateStr,e);
+    this._renderEdSex(); this._renderEdCalRating(); this._renderEdAlcohol(); this._attachAutosave();
+  },
+
+  _mvCloseDrawer(silent) {
+    const overlay=document.getElementById('mv-drawer-overlay'),drawer=document.getElementById('mv-drawer');
+    const body=document.getElementById('mv-drawer-body')||document.getElementById('active-editor');
+    overlay.classList.remove('open'); drawer.classList.remove('open');
+    if(body){body.id='mv-drawer-body';body.className='';}
+    this._expandedDate=null;
+  },
+
+  _mvApplyCellData(cell,e) {
+    cell.classList.remove('mv-cell--has-entry','mv-cell--data-only');
+    cell.querySelector('.mv-cell-preview,.mv-cell-indicators')?.remove();
+    const hasLog=!!(e.log&&e.log.trim())||!!(e.preview&&e.preview.trim());
+    const logText=(e.log||e.preview||'').trim();
+    const hasData=!!(e.wellness||e.breakfast||e.lunch||e.dinner||e.weight!=null||e.calories||e.workout||e.sex===1||(e.alcohol&&e.alcohol!=='0'));
+    const numEl=cell.querySelector('.mv-cell-num');
+    if(!numEl) return;
+    if(hasLog){cell.classList.add('mv-cell--has-entry');const p=document.createElement('div');p.className='mv-cell-preview';p.textContent=logText;numEl.insertAdjacentElement('afterend',p);}
+    else if(hasData){cell.classList.add('mv-cell--data-only');const inds=document.createElement('div');inds.className='mv-cell-indicators';inds.innerHTML=this._mvMakeIndicators(e);numEl.insertAdjacentElement('afterend',inds);}
+  },
+
+  // ── Phases view ───────────────────────────────────────────────────
+  async _enterPhasesView() {
+    await this._loadPhases();
+    this._renderPhasesView();
+  },
+
+  _renderPhasesView() {
+    const list = document.getElementById('ph-list');
+    list.innerHTML = '';
+    if (!this._phases.length) {
+      list.innerHTML = '<div class="ph-empty-msg">No phases yet. Click "+ Add Phase" to get started.</div>';
+      return;
+    }
+    this._phases.forEach(phase => list.appendChild(this._makePhaseRow(phase)));
+  },
+
+  _fmtPhaseDate(s) {
+    if (!s) return '';
+    const d = new Date(s + 'T12:00:00');
+    const M = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    return `${M[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
+  },
+
+  _makePhaseRow(phase) {
+    const row = document.createElement('div');
+    row.className = 'ph-row';
+    row.dataset.phaseId = phase.id;
+    const startFmt = this._fmtPhaseDate(phase.start_date);
+    const endFmt   = phase.end_date ? this._fmtPhaseDate(phase.end_date) : 'ongoing';
+    const swatches = this._PHASE_COLORS.map(c =>
+      `<div class="ph-swatch${c===phase.color?' sel':''}" data-color="${c}" style="background:${c}" onclick="App._phPickColor(${phase.id},'${c}')"></div>`
+    ).join('');
+    row.innerHTML = `
+      <div class="ph-row-header" onclick="App._phToggleRow(${phase.id})">
+        <div class="ph-dot" id="ph-dot-${phase.id}" style="background:${phase.color}"></div>
+        <span class="ph-row-name" id="ph-display-name-${phase.id}">${this._esc(phase.name)}</span>
+        <span class="ph-row-dates" id="ph-display-dates-${phase.id}">${startFmt} – ${endFmt}</span>
+        <span class="ph-chevron">›</span>
+      </div>
+      <div class="ph-row-body">
+        <div class="ph-fields">
+          <div class="ph-field"><label>Name</label><input type="text" id="ph-name-${phase.id}" value="${this._esc(phase.name)}" placeholder="Phase name"></div>
+          <div class="ph-field"><label>Start date</label><input type="date" id="ph-start-${phase.id}" value="${phase.start_date||''}"></div>
+          <div class="ph-field"><label>End date <span style="font-size:8px;letter-spacing:0;text-transform:none">(optional)</span></label><input type="date" id="ph-end-${phase.id}" value="${phase.end_date||''}"></div>
+        </div>
+        <div class="ph-color-row"><label>Color</label><div class="ph-swatches" id="ph-swatches-${phase.id}">${swatches}</div></div>
+        <div class="ph-row-footer">
+          <span class="ph-save-msg" id="ph-save-msg-${phase.id}"></span>
+          <span class="ph-err-msg" id="ph-err-msg-${phase.id}">End date must be after start date.</span>
+          <button class="ph-del-btn" onclick="App._confirmAction(this,()=>App._phDelete(${phase.id}))">Delete</button>
+        </div>
+      </div>`;
+    ['ph-name-','ph-start-','ph-end-'].forEach(prefix => {
+      const el = row.querySelector(`#${prefix}${phase.id}`);
+      if (el) { el.addEventListener('input', () => this._phAutoSave(phase.id)); el.addEventListener('change', () => this._phAutoSave(phase.id)); }
+    });
+    return row;
+  },
+
+  _phToggleRow(id) {
+    const row = document.querySelector(`.ph-row[data-phase-id="${id}"]`);
+    if (!row) return;
+    const wasExpanded = row.classList.contains('ph-expanded');
+    document.querySelectorAll('.ph-row.ph-expanded:not(#ph-add-row)').forEach(r => r.classList.remove('ph-expanded'));
+    if (!wasExpanded) { row.classList.add('ph-expanded'); row.querySelector(`#ph-name-${id}`)?.focus(); }
+  },
+
+  _phPickColor(phaseId, color) {
+    document.querySelectorAll(`#ph-swatches-${phaseId} .ph-swatch`).forEach(s => s.classList.toggle('sel', s.dataset.color===color));
+    const dot = document.getElementById(`ph-dot-${phaseId}`);
+    if (dot) dot.style.background = color;
+    this._phAutoSave(phaseId);
+  },
+
+  _phAutoSave(phaseId) {
+    const key = `_phSaveTmr_${phaseId}`;
+    clearTimeout(this[key]);
+    this[key] = setTimeout(async () => {
+      const name  = document.getElementById(`ph-name-${phaseId}`)?.value?.trim();
+      const start = document.getElementById(`ph-start-${phaseId}`)?.value;
+      const end   = document.getElementById(`ph-end-${phaseId}`)?.value || null;
+      const color = document.querySelector(`#ph-swatches-${phaseId} .ph-swatch.sel`)?.dataset?.color || this._PHASE_COLORS[0];
+      if (!name || !start) return;
+      const errEl = document.getElementById(`ph-err-msg-${phaseId}`);
+      if (end && end <= start) { if (errEl) errEl.classList.add('show'); return; }
+      if (errEl) errEl.classList.remove('show');
+      await fetch(`/api/phases/${phaseId}`, { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name,start_date:start,end_date:end,color}) });
+      const dn = document.getElementById(`ph-display-name-${phaseId}`); if (dn) dn.textContent = name;
+      const dd = document.getElementById(`ph-display-dates-${phaseId}`); if (dd) dd.textContent = `${this._fmtPhaseDate(start)} – ${end?this._fmtPhaseDate(end):'ongoing'}`;
+      const msgEl = document.getElementById(`ph-save-msg-${phaseId}`);
+      if (msgEl) { msgEl.textContent='Saved ✓'; setTimeout(()=>{if(msgEl)msgEl.textContent='';},2000); }
+      await this._loadPhases();
+    }, 600);
+  },
+
+  async _phDelete(phaseId) {
+    await fetch(`/api/phases/${phaseId}`, { method:'DELETE' });
+    await this._loadPhases();
+    this._renderPhasesView();
+  },
+
+  _phShowAddForm() {
+    if (document.getElementById('ph-add-row')) { document.getElementById('ph-new-name')?.focus(); return; }
+    const list = document.getElementById('ph-list');
+    const emptyMsg = list.querySelector('.ph-empty-msg');
+    if (emptyMsg) emptyMsg.remove();
+    const selColor = this._PHASE_COLORS[this._phases.length % this._PHASE_COLORS.length];
+    const swatches = this._PHASE_COLORS.map((c,i) =>
+      `<div class="ph-swatch${c===selColor?' sel':''}" data-color="${c}" style="background:${c}" onclick="App._phNewPickColor('${c}')"></div>`
+    ).join('');
+    const row = document.createElement('div');
+    row.id = 'ph-add-row';
+    row.className = 'ph-row ph-expanded';
+    row.innerHTML = `
+      <div class="ph-row-header">
+        <div class="ph-dot" id="ph-new-dot" style="background:${selColor}"></div>
+        <span class="ph-row-name" style="color:var(--muted);font-style:italic">New Phase</span>
+      </div>
+      <div class="ph-row-body">
+        <div class="ph-fields">
+          <div class="ph-field"><label>Name</label><input type="text" id="ph-new-name" placeholder="e.g. College, Emo Phase"></div>
+          <div class="ph-field"><label>Start date</label><input type="date" id="ph-new-start"></div>
+          <div class="ph-field"><label>End date <span style="font-size:8px;letter-spacing:0;text-transform:none">(optional)</span></label><input type="date" id="ph-new-end"></div>
+        </div>
+        <div class="ph-color-row"><label>Color</label><div class="ph-swatches" id="ph-new-swatches">${swatches}</div></div>
+        <div class="ph-row-footer">
+          <span class="ph-err-msg" id="ph-new-err">End date must be after start date.</span>
+          <button class="ph-cancel-btn" onclick="App._phCancelAdd()">Cancel</button>
+          <button class="ph-save-btn" onclick="App._phSaveNew()">Add Phase</button>
+        </div>
+      </div>`;
+    list.insertBefore(row, list.firstChild);
+    document.getElementById('ph-new-name')?.focus();
+  },
+
+  _phNewPickColor(color) {
+    document.querySelectorAll('#ph-new-swatches .ph-swatch').forEach(s => s.classList.toggle('sel', s.dataset.color===color));
+    const dot = document.getElementById('ph-new-dot'); if (dot) dot.style.background = color;
+  },
+
+  _phCancelAdd() {
+    document.getElementById('ph-add-row')?.remove();
+    if (!this._phases.length) {
+      const list = document.getElementById('ph-list');
+      const empty = document.createElement('div'); empty.className='ph-empty-msg';
+      empty.textContent='No phases yet. Click "+ Add Phase" to get started.'; list.appendChild(empty);
+    }
+  },
+
+  async _phSaveNew() {
+    const name  = document.getElementById('ph-new-name')?.value?.trim();
+    const start = document.getElementById('ph-new-start')?.value;
+    const end   = document.getElementById('ph-new-end')?.value || null;
+    const color = document.querySelector('#ph-new-swatches .ph-swatch.sel')?.dataset?.color || this._PHASE_COLORS[0];
+    if (!name || !start) { document.getElementById('ph-new-name')?.focus(); return; }
+    if (end && end <= start) { document.getElementById('ph-new-err')?.classList.add('show'); return; }
+    await fetch('/api/phases', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name,start_date:start,end_date:end,color}) });
+    await this._loadPhases();
+    this._renderPhasesView();
+  },
+
+  goHome() {
+    this.resetFeed(null);
   },
 
   onSearch(val) {
     clearTimeout(this._searchTmr);
-    this._sbQuery = val.trim();
     this._searchTmr = setTimeout(() => {
-      this._sbPage = 1;
-      this.loadSidebar();
-    }, 280);
+      const q = val.trim();
+      if (q) this._doSearch(q);
+      else   this.goHome();
+    }, 300);
   },
 
   highlight(text, query) {
     if (!query) return text;
-    const esc = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    return text.replace(new RegExp(`(${esc})`, 'gi'),
-      '<mark>$1</mark>');
+    const esc = query.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+    return text.replace(new RegExp(`(${esc})`,'gi'),'<mark>$1</mark>');
+  },
+
+  // ── Show-empty-days toggle ────────────────────────────────────────
+  async toggleShowEmpty(checked) {
+    const prevExpanded = this._expandedDate;
+    this._showEmptyDays = checked;
+    this._renderCalendar();
+    if (this._searchQuery) {
+      await this._doSearch(this._searchQuery);
+    } else {
+      const anchor = this._getAnchorDate() || this.today();
+      document.getElementById('feed-area').classList.toggle('show-empty', checked);
+      await this._loadFeed(anchor);
+    }
+    if (prevExpanded) {
+      if (!this._feedDates.has(prevExpanded)) await this._insertCardAt(prevExpanded);
+      await this.expandCard(prevExpanded);
+      const card = document.querySelector(`.feed-card[data-date="${prevExpanded}"]`);
+      if (card) card.scrollIntoView({ behavior: 'instant', block: 'center' });
+    }
+  },
+
+  _getAnchorDate() {
+    const fa = document.getElementById('feed-area');
+    if (!fa) return null;
+    const faTop = fa.getBoundingClientRect().top;
+    const cards = [...document.querySelectorAll('.feed-card[data-date]')];
+    for (const card of cards) {
+      const rect = card.getBoundingClientRect();
+      if (rect.bottom > faTop) return card.dataset.date;
+    }
+    return null;
+  },
+
+  _dateAdd(dateStr, days) {
+    const d = new Date(dateStr + 'T12:00:00');
+    d.setDate(d.getDate() + days);
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  },
+
+  _fillDateGaps(fromDate, toDate) {
+    if (!this._showEmptyDays) return;
+    const feed = document.getElementById('feed');
+    let cur = fromDate;
+    while (cur <= toDate) {
+      if (!this._feedDates.has(cur)) {
+        this._feedDates.add(cur);
+        const card = this._makeCard({ date: cur, preview: null, wellness: null,
+          breakfast: null, lunch: null, dinner: null, weight: null,
+          calories: null, workout: null, sex: 0 });
+        const after = [...feed.querySelectorAll('.feed-card')].find(c => c.dataset.date > cur);
+        if (after) feed.insertBefore(card, after);
+        else feed.appendChild(card);
+      }
+      cur = this._dateAdd(cur, 1);
+    }
+  },
+
+  // ── Calendar ──────────────────────────────────────────────────────
+  async _loadCalendar() {
+    const calResp = await fetch('/api/calendar').then(r => r.json());
+    this._calData   = calResp.cal;
+    this._dbMinDate = calResp.min_date;
+    this._renderCalendar();
+  },
+
+  _getPhaseCoveredYMs() {
+    const covered = new Set();
+    const todayYM = this.fmtDate(this.today()).ym;
+    this._phases.forEach(p => {
+      let ym = p.start_date.slice(0, 7);
+      const endYM = ((p.end_date || this.today()) < this.today()
+        ? (p.end_date || this.today())
+        : this.today()).slice(0, 7);
+      while (ym <= endYM) {
+        covered.add(ym);
+        const [y, m] = ym.split('-').map(Number);
+        ym = m === 12 ? `${y+1}-01` : `${y}-${String(m+1).padStart(2,'0')}`;
+      }
+    });
+    return covered;
+  },
+
+  _renderCalendar() {
+    const list     = document.getElementById('cal-list');
+    const data     = this._calData;
+    const phaseCovered = this._getPhaseCoveredYMs();
+    const todayYM  = this.fmtDate(this.today()).ym;
+    const todayY   = todayYM.slice(0, 4);
+
+    // Collect all years with entries or phase coverage
+    const yearSet = new Set(Object.keys(data));
+    phaseCovered.forEach(ym => yearSet.add(ym.slice(0, 4)));
+
+    let years;
+    if (this._showEmptyDays && yearSet.size > 0) {
+      // Fill year gaps between earliest and today
+      const min = Math.min(...[...yearSet].map(Number));
+      years = [];
+      for (let y = min; y <= parseInt(todayY, 10); y++) years.push(String(y));
+    } else {
+      // Only years with actual entries (phase-only years are hidden)
+      years = [...new Set(Object.keys(data))].sort();
+    }
+
+    list.innerHTML = '';
+    years.forEach(year => {
+      const monthData = data[year] || {};
+      const el = document.createElement('div');
+      el.className = 'cal-year' + (year === this._openYear ? ' open' : '');
+      el.dataset.year = year;
+      el.innerHTML = `
+        <div class="cal-year-row">
+          <span class="cal-year-label">${year}</span>
+          <span class="cal-year-arrow">›</span>
+        </div>
+        <div class="cal-months">${this._renderMonths(year, monthData, phaseCovered)}</div>`;
+      el.querySelector('.cal-year-row').addEventListener('click', () => this.toggleYear(year));
+      list.appendChild(el);
+    });
+
+    if (this._openYear) {
+      const openEl = list.querySelector(`[data-year="${this._openYear}"]`);
+      if (openEl) openEl.scrollIntoView({ block: 'nearest' });
+    }
+  },
+
+  _renderMonths(year, monthData, phaseCovered) {
+    const MONS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const todayYM = this.fmtDate(this.today()).ym;
+    return MONS.map((name, i) => {
+      const m      = String(i+1).padStart(2,'0');
+      const ym     = `${year}-${m}`;
+      const hasEntry = !!(monthData[m]);
+      const hasPhase = phaseCovered.has(ym);
+      const future = ym > todayYM;
+      let cls = 'cal-month';
+      if (future) cls += ' cal-month-future';
+      else if (!hasEntry) cls += ' cal-month-empty';
+      const clickable = !future && (hasEntry || hasPhase || this._showEmptyDays);
+      if (!clickable) cls += ' cal-month-locked';
+      if (ym === this._activeYM) cls += ' active';
+      return `<div class="${cls}" data-ym="${ym}"
+                   ${clickable ? `onclick="App.jumpToMonth('${year}',${i+1})"` : ''}>
+                <span class="cal-month-name">${name}</span>
+              </div>`;
+    }).join('');
+  },
+
+  toggleYear(year) {
+    this._openYear = (this._openYear===year) ? null : year;
+    this._renderCalendar();
+  },
+
+  _highlightCalMonth(ym) {
+    this._activeYM = ym;
+    const year = ym.split('-')[0];
+    if (this._openYear !== year) {
+      this._openYear = year;
+      this._renderCalendar();
+    } else {
+      document.querySelectorAll('.cal-month').forEach(el => {
+        el.classList.toggle('active', el.dataset.ym === ym);
+      });
+    }
   },
 };
 
