@@ -688,6 +688,35 @@
     .ph-cancel-btn:hover { border-color: var(--text2); color: var(--text); }
     .ph-empty-msg { text-align: center; padding: 70px 20px; font-family: 'Lora', serif; font-size: 15px; color: var(--muted); font-style: italic; }
     .ph-new-row .ph-row-header { cursor: default; }
+
+    /* ── Settings view ────────────────────────────────────────────── */
+    #settings-view { display: none; flex-direction: column; height: 100%; overflow: hidden; padding-top: 58px; }
+    #feed-area.settings-mode .search-wrap { opacity: 0; pointer-events: none; }
+    #settings-body { flex: 1; overflow-y: auto; padding: 28px 32px 40px; max-width: 640px; width: 100%; margin: 0 auto; align-self: center; box-sizing: border-box; }
+    #settings-body::-webkit-scrollbar { width: 5px; }
+    #settings-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    .stg-section { margin-bottom: 32px; }
+    .stg-section-title { font-family: 'Raleway', sans-serif; font-size: 10px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+    .stg-row { display: flex; align-items: center; gap: 14px; background: var(--card); border: 1.5px solid var(--border); border-radius: 10px; padding: 16px 18px; cursor: default; }
+    .stg-row-label { font-family: 'Lora', serif; font-size: 15px; font-weight: 500; color: var(--text); white-space: nowrap; }
+    .stg-row-desc { font-family: 'Raleway', sans-serif; font-size: 11px; color: var(--muted); flex: 1; }
+    .stg-toggle {
+      position: relative; flex-shrink: 0;
+      width: 40px; height: 22px;
+      background: var(--border); border: none; border-radius: 11px;
+      cursor: pointer; transition: background 0.18s;
+      outline: none;
+    }
+    .stg-toggle.on { background: var(--accent); }
+    .stg-toggle::after {
+      content: ''; position: absolute;
+      top: 3px; left: 3px;
+      width: 16px; height: 16px;
+      background: #fff; border-radius: 50%;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.22);
+      transition: transform 0.18s cubic-bezier(0.34,1.56,0.64,1);
+    }
+    .stg-toggle.on::after { transform: translateX(18px); }
   </style>
 </head>
 <body>
@@ -740,6 +769,7 @@
         <button class="vt-btn active" id="vt-timeline" onclick="App.setViewMode('timeline')">Timeline</button>
         <button class="vt-btn" id="vt-month" onclick="App.setViewMode('month')">Month</button>
         <button class="vt-btn" id="vt-phases" onclick="App.setViewMode('phases')">Phases</button>
+        <button class="vt-btn" id="vt-settings" onclick="App.setViewMode('settings')">Settings</button>
       </div>
       <div class="search-wrap">
         <i class="search-icon">⌕</i>
@@ -764,6 +794,25 @@
         <button class="ph-add-btn" onclick="App._phShowAddForm()">+ Add Phase</button>
       </div>
       <div id="ph-list"></div>
+    </div>
+
+    <!-- Settings view -->
+    <div id="settings-view">
+      <div class="ph-view-header">
+        <button class="ph-back-btn" onclick="App.setViewMode('timeline')">← Back</button>
+        <span class="ph-view-title">Settings</span>
+        <span style="width:88px"></span>
+      </div>
+      <div id="settings-body">
+        <div class="stg-section">
+          <div class="stg-section-title">Display</div>
+          <label class="stg-row">
+            <span class="stg-row-label">Show empty days</span>
+            <span class="stg-row-desc">Include days with no entries in the timeline feed</span>
+            <button class="stg-toggle" id="stg-show-empty" onclick="App._stgToggleShowEmpty()"></button>
+          </label>
+        </div>
+      </div>
     </div>
 
   </div>
@@ -2066,16 +2115,20 @@ const App = {
     const isTimeline = mode === 'timeline';
     const isMonth    = mode === 'month';
     const isPhases   = mode === 'phases';
-    document.getElementById('feed-inner').style.display   = isTimeline ? '' : 'none';
-    document.getElementById('month-view').style.display   = isMonth ? 'flex' : 'none';
-    document.getElementById('phases-view').style.display  = isPhases ? 'flex' : 'none';
+    const isSettings = mode === 'settings';
+    document.getElementById('feed-inner').style.display    = isTimeline ? '' : 'none';
+    document.getElementById('month-view').style.display    = isMonth ? 'flex' : 'none';
+    document.getElementById('phases-view').style.display   = isPhases ? 'flex' : 'none';
+    document.getElementById('settings-view').style.display = isSettings ? 'flex' : 'none';
     document.getElementById('vt-timeline').classList.toggle('active', isTimeline);
     document.getElementById('vt-month').classList.toggle('active', isMonth);
     document.getElementById('vt-phases').classList.toggle('active', isPhases);
-    document.getElementById('feed-area').classList.toggle('phases-mode', isPhases);
+    document.getElementById('vt-settings').classList.toggle('active', isSettings);
+    document.getElementById('feed-area').classList.toggle('phases-mode', isPhases || isSettings);
     if (isTimeline) await this._loadFeed(prev === 'month' ? this._mvReturnTarget : null);
     else if (isMonth) this._enterMonthView();
     else if (isPhases) await this._enterPhasesView();
+    else if (isSettings) this._enterSettingsView();
   },
 
   // ── Month view ────────────────────────────────────────────────────
@@ -2466,6 +2519,20 @@ const App = {
 
   goHome() {
     this.resetFeed(null);
+  },
+
+  // ── Settings view ─────────────────────────────────────────────────
+  _enterSettingsView() {
+    const btn = document.getElementById('stg-show-empty');
+    if (btn) btn.classList.toggle('on', this._showEmptyDays);
+  },
+
+  _stgToggleShowEmpty() {
+    this.toggleShowEmpty(!this._showEmptyDays);
+    const cb  = document.getElementById('show-empty-cb');
+    if (cb) cb.checked = this._showEmptyDays;
+    const btn = document.getElementById('stg-show-empty');
+    if (btn) btn.classList.toggle('on', this._showEmptyDays);
   },
 
   onSearch(val) {
