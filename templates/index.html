@@ -2136,22 +2136,15 @@ const App = {
 
   _mvInitSwipe() {
     const drawer = document.getElementById('mv-drawer');
-    let accumulated = 0, locked = false, lastSign = 0;
+    let locked = false;
     drawer.addEventListener('wheel', e => {
       if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
       e.preventDefault();
       if (locked) return;
-      if (Math.abs(e.deltaX) < 4) return;
-      const sign = e.deltaX > 0 ? 1 : -1;
-      if (lastSign && sign !== lastSign) accumulated = 0;
-      lastSign = sign;
-      accumulated += e.deltaX;
-      if (Math.abs(accumulated) > 40) {
-        locked = true;
-        accumulated = 0; lastSign = 0;
-        sign > 0 ? this._mvNavNext('left') : this._mvNavPrev('right');
-        setTimeout(() => { locked = false; }, 300);
-      }
+      if (Math.abs(e.deltaX) < 25) return;
+      locked = true;
+      e.deltaX > 0 ? this._mvNavNext('left') : this._mvNavPrev('right');
+      setTimeout(() => { locked = false; }, 300);
     }, { passive: false });
   },
 
