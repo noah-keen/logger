@@ -469,9 +469,16 @@
     input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; }
     .sex-wrap { display: flex; flex-direction: column; align-items: center; }
     .sex-wrap .fld-label { text-align: center; }
-    .sex-toggle { width: 44px; height: 44px; border-radius: var(--radius); border: 1.5px solid var(--border); background: var(--bg); font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.15s; line-height: 1; }
+    .sex-toggle { min-width: 44px; height: 48px; border-radius: var(--radius); border: 1.5px solid var(--border); background: var(--bg); font-size: 15px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.15s, border-color 0.15s, color 0.15s; line-height: 1; position: relative; box-sizing: border-box; }
     .sex-toggle:hover { border-color: var(--accent); }
-    .sex-toggle.on { background: #FFF0F0; border-color: #E06080; }
+    .sex-toggle.on { background: var(--good-bg); border-color: #1A3A26; color: var(--good); font-weight: 700; }
+    @keyframes sex-heart-flash {
+      0%   { transform: scale(0.2); opacity: 0; }
+      30%  { transform: scale(1.6); opacity: 1; }
+      65%  { transform: scale(1.2); opacity: 1; }
+      100% { transform: scale(0.9); opacity: 0; }
+    }
+    .heart-flash { position: absolute; font-size: 22px; animation: sex-heart-flash 0.52s cubic-bezier(0.34,1.56,0.64,1) forwards; pointer-events: none; user-select: none; }
     .activity-row { display: grid; grid-template-columns: 2fr auto; gap: 12px; align-items: end; }
     .wellness-group { display: flex; flex-direction: column; }
     .wellness-btns { display: flex; gap: 5px; }
@@ -1748,7 +1755,7 @@ const App = {
           <div class="fld"><div class="fld-label">Weight</div><input type="number" class="text-input" data-field="weight" step="0.1" value="${e.weight||''}"></div>
           <div class="fld"><div class="fld-label">Workout / Steps</div><input type="text" class="text-input" data-field="workout" value="${this._esc(e.workout)}"></div>
           <div class="fld"><div class="fld-label">Ailments</div><input type="text" class="text-input" data-field="wellness" value="${this._esc(e.wellness)}"></div>
-          <div class="fld sex-wrap"><div class="fld-label">Sex</div><button class="sex-toggle" id="ae-sex-btn" onclick="App.toggleEdSex()">💕</button></div>
+          <div class="fld sex-wrap"><div class="fld-label">Sex</div><button class="sex-toggle" id="ae-sex-btn" onclick="App.toggleEdSex()"><span class="sex-check"></span></button></div>
         </div>
       </div>
       <div class="action-bar">
@@ -1857,8 +1864,33 @@ const App = {
     });
   },
 
-  toggleEdSex() { this._edSexOn=!this._edSexOn; this._renderEdSex(); this._scheduleAutosave(); },
-  _renderEdSex() { const b=document.getElementById('ae-sex-btn'); if(b) b.classList.toggle('on',this._edSexOn); },
+  toggleEdSex() {
+    this._edSexOn = !this._edSexOn;
+    this._renderEdSex();
+    this._scheduleAutosave();
+    if (this._edSexOn) {
+      const btn = document.getElementById('ae-sex-btn');
+      if (btn) {
+        const check = btn.querySelector('.sex-check');
+        if (check) check.textContent = '\xa0';
+        const flash = document.createElement('span');
+        flash.className = 'heart-flash';
+        flash.textContent = '💕';
+        btn.appendChild(flash);
+        flash.addEventListener('animationend', () => {
+          flash.remove();
+          if (check) check.textContent = '✓';
+        });
+      }
+    }
+  },
+  _renderEdSex() {
+    const b = document.getElementById('ae-sex-btn');
+    if (!b) return;
+    b.classList.toggle('on', this._edSexOn);
+    const check = b.querySelector('.sex-check');
+    if (check) check.textContent = this._edSexOn ? '✓' : '\xa0';
+  },
 
   async saveExpanded() {
     if (!this._expandedDate) return;
@@ -2101,33 +2133,68 @@ const App = {
   _mvGoToday() { const t=new Date(); this._monthViewYear=t.getFullYear(); this._monthViewMonth=t.getMonth()+1; this._renderMonthView(); },
 
   _mvInitSwipe() {
-    const drawer=document.getElementById('mv-drawer');
-    let startX=0,startY=0;
-    drawer.addEventListener('touchstart',e=>{startX=e.touches[0].clientX;startY=e.touches[0].clientY;},{passive:true});
-    drawer.addEventListener('touchend',e=>{
-      const dx=e.changedTouches[0].clientX-startX,dy=e.changedTouches[0].clientY-startY;
-      if(Math.abs(dx)>Math.abs(dy)&&Math.abs(dx)>55){if(dx<0)this._mvNavNext();else this._mvNavPrev();}
-    },{passive:true});
+    const drawer = document.getElementById('mv-drawer');
+    let accumulated = 0, locked = false, lastSign = 0;
+    drawer.addEventListener('wheel', e => {
+      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+      e.preventDefault();
+      if (locked) return;
+      const sign = e.deltaX > 0 ? 1 : -1;
+      if (lastSign && sign !== lastSign) accumulated = 0;
+      lastSign = sign;
+      accumulated += e.deltaX;
+      if (Math.abs(accumulated) > 40) {
+        locked = true;
+        accumulated = 0; lastSign = 0;
+        sign > 0 ? this._mvNavNext('left') : this._mvNavPrev('right');
+        setTimeout(() => { locked = false; }, 500);
+      }
+    }, { passive: false });
   },
 
-  _mvNavPrev() { if(this._expandedDate) this._mvNavTo(this._dateAdd(this._expandedDate,-1)); },
-  _mvNavNext() { if(this._expandedDate) this._mvNavTo(this._dateAdd(this._expandedDate, 1)); },
+  _mvNavPrev() { if (this._expandedDate) this._mvNavTo(this._dateAdd(this._expandedDate, -1), 'right'); },
+  _mvNavNext() { if (this._expandedDate) this._mvNavTo(this._dateAdd(this._expandedDate,  1), 'left'); },
 
-  async _mvNavTo(dateStr) {
-    if(!this._expandedDate||dateStr===this._expandedDate) return;
-    this._expandedDate=dateStr;
-    const body=document.getElementById('active-editor');
-    if(!body) return;
-    body.style.transition='opacity 0.1s'; body.style.opacity='0';
-    const entry=await fetch(`/api/entry/${dateStr}`).then(r=>r.json());
-    if(this._expandedDate!==dateStr) return;
-    const newY=parseInt(dateStr.slice(0,4)),newM=parseInt(dateStr.slice(5,7));
-    if(newY!==this._monthViewYear||newM!==this._monthViewMonth){this._monthViewYear=newY;this._monthViewMonth=newM;this._renderMonthView();}
-    const e=entry||{};
-    this._edSexOn=!!e.sex; this._edCalRating=e.calories||null; this._edAlcohol=e.alcohol!=null?String(e.alcohol):'0';
-    body.innerHTML=this._renderEditor(dateStr,e);
-    this._renderEdSex(); this._renderEdCalRating(); this._renderEdAlcohol(); this._attachAutosave();
-    requestAnimationFrame(()=>{body.style.transition='opacity 0.15s';body.style.opacity='1';});
+  async _mvNavTo(dateStr, dir) {
+    if (!this._expandedDate || dateStr === this._expandedDate) return;
+    this._expandedDate = dateStr;
+    const oldPanel = document.getElementById('active-editor');
+    if (!oldPanel) return;
+
+    const outX = dir === 'left' ? '-100%' : '100%';
+    const inX  = dir === 'left' ? '100%'  : '-100%';
+
+    const entry = await fetch(`/api/entry/${dateStr}`).then(r => r.json());
+    if (this._expandedDate !== dateStr) return;
+
+    const e = entry || {};
+    this._edSexOn = !!e.sex; this._edCalRating = e.calories || null; this._edAlcohol = e.alcohol != null ? String(e.alcohol) : '0';
+
+    const newPanel = document.createElement('div');
+    newPanel.className = 'fc-editor';
+    newPanel.innerHTML = this._renderEditor(dateStr, e);
+
+    const drawer = oldPanel.parentElement;
+    drawer.style.height = drawer.offsetHeight + 'px';
+    oldPanel.style.cssText = `position:absolute;inset:0;overflow-y:auto;transform:translateX(0);transition:none;`;
+    newPanel.style.cssText = `position:absolute;inset:0;overflow-y:auto;transform:translateX(${inX});transition:none;`;
+    drawer.appendChild(newPanel);
+
+    const newY = parseInt(dateStr.slice(0,4)), newM = parseInt(dateStr.slice(5,7));
+    if (newY !== this._monthViewYear || newM !== this._monthViewMonth) { this._monthViewYear = newY; this._monthViewMonth = newM; this._renderMonthView(); }
+
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const t = 'transform 0.22s ease';
+      oldPanel.style.transition = t; oldPanel.style.transform = `translateX(${outX})`;
+      newPanel.style.transition = t; newPanel.style.transform = 'translateX(0)';
+      setTimeout(() => {
+        newPanel.id = 'active-editor';
+        newPanel.style.cssText = '';
+        drawer.style.height = '';
+        oldPanel.remove();
+        this._renderEdSex(); this._renderEdCalRating(); this._renderEdAlcohol(); this._attachAutosave();
+      }, 230);
+    }));
   },
 
   async _mvOpenDay(dateStr) {
