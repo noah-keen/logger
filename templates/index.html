@@ -2644,10 +2644,12 @@ const App = {
 
     let years;
     if (this._showEmptyDays && yearSet.size > 0) {
-      // Fill year gaps between earliest and today
+      // Fill year gaps between earliest and today, plus any future years with entries
       const min = Math.min(...[...yearSet].map(Number));
-      years = [];
-      for (let y = min; y <= parseInt(todayY, 10); y++) years.push(String(y));
+      const yearNums = new Set();
+      for (let y = min; y <= parseInt(todayY, 10); y++) yearNums.add(y);
+      Object.keys(data).forEach(y => yearNums.add(parseInt(y, 10)));
+      years = [...yearNums].sort((a, b) => a - b).map(String);
     } else {
       // Only years with actual entries (phase-only years are hidden)
       years = [...new Set(Object.keys(data))].sort();
@@ -2685,9 +2687,9 @@ const App = {
       const hasPhase = phaseCovered.has(ym);
       const future = ym > todayYM;
       let cls = 'cal-month';
-      if (future) cls += ' cal-month-future';
+      if (future && !hasEntry) cls += ' cal-month-future';
       else if (!hasEntry) cls += ' cal-month-empty';
-      const clickable = !future && (hasEntry || hasPhase || this._showEmptyDays);
+      const clickable = hasEntry || hasPhase || (!future && this._showEmptyDays);
       if (!clickable) cls += ' cal-month-locked';
       if (ym === this._activeYM) cls += ' active';
       return `<div class="${cls}" data-ym="${ym}"
