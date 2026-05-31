@@ -848,8 +848,8 @@ const App = {
       if ((e.metaKey || e.ctrlKey) && e.key === 's') { e.preventDefault(); this.saveExpanded(); }
       if (e.key === 'Escape' && this._expandedDate) this.collapseCard(this._expandedDate);
       const emptyLog = e.target.matches('textarea[data-field="log"]') && e.target.value === '';
-      if ((!inField || emptyLog) && (e.key === 'ArrowLeft'  || e.key === 'ArrowUp'))   { e.preventDefault(); this.navPrev(); }
-      if ((!inField || emptyLog) && (e.key === 'ArrowRight' || e.key === 'ArrowDown')) { e.preventDefault(); this.navNext(); }
+      if ((!inField || emptyLog) && (e.key === 'ArrowLeft'  || e.key === 'ArrowUp'))   { e.preventDefault(); this._viewMode === 'month' && this._expandedDate ? this._mvNavPrev() : this.navPrev(); }
+      if ((!inField || emptyLog) && (e.key === 'ArrowRight' || e.key === 'ArrowDown')) { e.preventDefault(); this._viewMode === 'month' && this._expandedDate ? this._mvNavNext() : this.navNext(); }
       if (!inField && (e.key === 'Enter' || e.key === 'Tab') && this._expandedDate) {
         e.preventDefault();
         const card = document.querySelector(`[data-date="${this._expandedDate}"]`);
