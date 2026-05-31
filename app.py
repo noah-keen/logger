@@ -219,7 +219,7 @@ def list_entries():
     today_str    = date.today().isoformat()
 
     if q and show_empty:
-        lim = min(int(request.args.get('limit', 31)), 200)
+        lim = min(int(request.args.get('limit', 31)), 10000)
         return _search_with_empty(q, lim, today_str,
                                   after=after or None, before=before or None)
 

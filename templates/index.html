@@ -1487,6 +1487,9 @@ const App = {
     const prevExpanded  = this._expandedDate;
     const isPattern     = this._isPatternQuery(q) && this._showEmptyDays;
 
+    // Snapshot the center-visible date NOW, before we clear the feed
+    if (!this._viewingDate) this._viewingDate = this._getCenterDate() || this.today();
+
     this._searchQuery  = q;
     this._feedDates    = new Set();
     this._expandedDate = null;
@@ -1560,13 +1563,11 @@ const App = {
   },
 
   // ── Active month tracking ─────────────────────────────────────────
-  _updateActiveMonth() {
-    if (this._visibleDates.size === 0) return;
+  _getCenterDate() {
+    if (this._visibleDates.size === 0) return null;
     const fa = document.getElementById('feed-area');
     const centerY = fa.getBoundingClientRect().top + fa.clientHeight / 2;
-
-    let closestDate = null;
-    let closestDist = Infinity;
+    let closestDate = null, closestDist = Infinity;
     this._visibleDates.forEach(date => {
       const card = document.querySelector(`.feed-card[data-date="${date}"]`);
       if (!card) return;
@@ -1574,7 +1575,11 @@ const App = {
       const dist = Math.abs((rect.top + rect.height / 2) - centerY);
       if (dist < closestDist) { closestDist = dist; closestDate = date; }
     });
+    return closestDate;
+  },
 
+  _updateActiveMonth() {
+    const closestDate = this._getCenterDate();
     if (!closestDate) return;
     this._viewingDate = closestDate;
     const ym = this.fmtDate(closestDate).ym;
