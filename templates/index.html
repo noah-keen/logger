@@ -2057,6 +2057,15 @@ const App = {
     else { await this._insertCardAt(dateStr); await this.expandCard(dateStr); }
   },
 
+  _findFirstEntryInMonth(ym) {
+    const prefix = ym + '-';
+    const cards = [...document.querySelectorAll(`#feed .feed-card[data-date^="${prefix}"]`)];
+    for (const card of cards) {
+      if (card.dataset.empty !== 'true') return card.dataset.date;
+    }
+    return null;
+  },
+
   _findFirstVisibleDateInMonth(ym) {
     const prefix = ym + '-';
     const cards = [...document.querySelectorAll(`#feed .feed-card[data-date^="${prefix}"]`)];
@@ -2071,7 +2080,7 @@ const App = {
     const after = `${ym}-01`;
     const monthHasEntries = !!(this._calData[year]?.[String(month).padStart(2,'0')]);
     const target = monthHasEntries
-      ? (this._findFirstVisibleDateInMonth(ym) || after)
+      ? (this._findFirstEntryInMonth(ym) || after)
       : after;
     this._highlightCalMonth(ym);
 
