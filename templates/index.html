@@ -1131,6 +1131,8 @@ const App = {
     }
     this._closePhasePopup();
     await this._loadPhases();
+    this._syncPhaseBanners();
+    this._mvRefreshPhaseBands();
     await this.resetFeed(start);
   },
 
@@ -1139,6 +1141,7 @@ const App = {
     this._closePhasePopup();
     await this._loadPhases();
     this._syncPhaseBanners();
+    this._mvRefreshPhaseBands();
   },
 
   // ── Initial feed load; choose content-only or full date window by mode ─────────
@@ -2146,8 +2149,12 @@ const App = {
         numEl.insertAdjacentElement('afterend',inds);
       }
     });
-    // Phase bands — up to 3, oldest start_date first, absolute-positioned at top of cell
+    this._mvRefreshPhaseBands();
+  },
+
+  _mvRefreshPhaseBands() {
     document.querySelectorAll('.mv-cell[data-mv-date]').forEach(cell => {
+      cell.querySelectorAll('.mv-phase-band').forEach(b => b.remove());
       const ds = cell.dataset.mvDate;
       const phases = this._phases
         .filter(p => ds >= p.start_date && (!p.end_date || ds <= p.end_date))
