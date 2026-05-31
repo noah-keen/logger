@@ -794,6 +794,74 @@
     #mv-drawer-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
     #mv-drawer .fc-editor { padding: 28px 32px 32px; }
 
+    /* ── Year view ──────────────────────────────────────────────── */
+    #year-view {
+      flex: 1;
+      padding: 52px 32px 32px;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+    }
+    .yv-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      max-width: 900px;
+      width: 100%;
+      margin-bottom: 32px;
+    }
+    .yv-month {
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      transition: border-color 0.12s;
+    }
+    .yv-month:hover { border-color: #C8B8A0; }
+    .yv-month-header {
+      font-family: 'Raleway', sans-serif;
+      font-size: 10px; font-weight: 600;
+      letter-spacing: 0.12em; text-transform: uppercase;
+      color: var(--text2);
+      text-align: center;
+      padding: 8px 6px 5px;
+      cursor: pointer;
+      transition: color 0.12s;
+    }
+    .yv-month-header:hover { color: var(--accent); }
+    .yv-dow-row {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      padding: 0 6px 2px;
+    }
+    .yv-dow-label {
+      font-family: 'Raleway', sans-serif;
+      font-size: 7.5px; letter-spacing: 0.04em;
+      color: var(--muted); text-align: center;
+    }
+    .yv-cal {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      padding: 0 6px 8px;
+      gap: 1px;
+    }
+    .yv-day {
+      aspect-ratio: 1;
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Raleway', sans-serif;
+      font-size: 8.5px;
+      color: var(--text2);
+      border-radius: 50%;
+      cursor: pointer;
+      transition: background 0.1s;
+    }
+    .yv-day:hover:not(.yv-day--other):not(.yv-day--today) { background: var(--accent-bg); }
+    .yv-day--other { color: var(--muted); opacity: 0.2; pointer-events: none; cursor: default; }
+    .yv-day--no-entry { color: var(--muted); opacity: 0.45; }
+    .yv-day--has-data { background: rgba(62,107,53,0.10); color: var(--text2); }
+    .yv-day--has-log  { background: rgba(62,107,53,0.22); color: var(--accent-dim); font-weight: 700; }
+    .yv-day--today    { background: var(--accent) !important; color: #fff !important; font-weight: 700; }
+
     /* ── Phases view ──────────────────────────────────────────────── */
     #phases-view { display: none; flex-direction: column; height: 100%; overflow: hidden; padding-top: 58px; }
     /* search-btn visible in all view modes so search always works */
@@ -918,6 +986,7 @@
       <div id="view-toggle">
         <button class="vt-btn active" id="vt-timeline" onclick="App.setViewMode('timeline')">Timeline</button>
         <button class="vt-btn" id="vt-month" onclick="App.setViewMode('month')">Month</button>
+        <button class="vt-btn" id="vt-year" onclick="App.setViewMode('year')">Year</button>
       </div>
       <div id="right-bubbles">
         <button class="vt-btn" id="vt-phases" onclick="App.setViewMode('phases')">Phases</button>
@@ -937,6 +1006,8 @@
     </div>
 
     <div id="month-view"></div>
+
+    <div id="year-view"></div>
 
     <!-- Phases view -->
     <div id="phases-view">
@@ -1103,7 +1174,7 @@ const App = {
 
     window.addEventListener('resize', () => this._syncPhaseBanners());
     document.getElementById('feed-area').addEventListener('scroll', () => {
-      if (this._searchQuery || this._windowLoading || this._contentLoading) return;
+      if (this._viewMode !== 'timeline' || this._searchQuery || this._windowLoading || this._contentLoading) return;
       const fa = document.getElementById('feed-area');
       if (fa.scrollTop < 240) {
         if (this._showEmptyDays) this._prependWindow();
@@ -2303,6 +2374,7 @@ const App = {
   _mvNavBusy: false,
   _monthViewMonth: null,
   _mvReturnTarget: null,
+  _yearViewYear: null,
 
   // Switch the UI to timeline without touching search state or reloading the feed.
   // Used by _doSearch so searching from phases/month/settings auto-navigates to timeline.
@@ -2312,10 +2384,12 @@ const App = {
     this._viewMode = 'timeline';
     document.getElementById('feed-inner').style.display    = '';
     document.getElementById('month-view').style.display    = 'none';
+    document.getElementById('year-view').style.display     = 'none';
     document.getElementById('phases-view').style.display   = 'none';
     document.getElementById('settings-view').style.display = 'none';
     document.getElementById('vt-timeline').classList.add('active');
     document.getElementById('vt-month').classList.remove('active');
+    document.getElementById('vt-year').classList.remove('active');
     document.getElementById('vt-phases').classList.remove('active');
     document.getElementById('vt-settings').classList.remove('active');
     document.getElementById('feed-area').classList.remove('phases-mode');
@@ -2331,6 +2405,9 @@ const App = {
         : `${this._monthViewYear}-${String(this._monthViewMonth).padStart(2,'0')}-01`;
       if (this._expandedDate) this._mvCloseDrawer(true);
     }
+    if (prev === 'year') {
+      this._mvReturnTarget = `${this._yearViewYear}-01-01`;
+    }
     if (mode === 'month') {
       const ym = this._activeYM ||
         this.fmtDate(this._getAnchorDate() || this._expandedDate || this.today()).ym;
@@ -2342,19 +2419,23 @@ const App = {
     this._viewMode = mode;
     const isTimeline = mode === 'timeline';
     const isMonth    = mode === 'month';
+    const isYear     = mode === 'year';
     const isPhases   = mode === 'phases';
     const isSettings = mode === 'settings';
     document.getElementById('feed-inner').style.display    = isTimeline ? '' : 'none';
     document.getElementById('month-view').style.display    = isMonth ? 'flex' : 'none';
+    document.getElementById('year-view').style.display     = isYear ? 'flex' : 'none';
     document.getElementById('phases-view').style.display   = isPhases ? 'flex' : 'none';
     document.getElementById('settings-view').style.display = isSettings ? 'flex' : 'none';
     document.getElementById('vt-timeline').classList.toggle('active', isTimeline);
     document.getElementById('vt-month').classList.toggle('active', isMonth);
+    document.getElementById('vt-year').classList.toggle('active', isYear);
     document.getElementById('vt-phases').classList.toggle('active', isPhases);
     document.getElementById('vt-settings').classList.toggle('active', isSettings);
     document.getElementById('feed-area').classList.toggle('phases-mode', isPhases || isSettings);
-    if (isTimeline) await this._loadFeed(prev === 'month' ? this._mvReturnTarget : null);
+    if (isTimeline) await this._loadFeed((prev === 'month' || prev === 'year') ? this._mvReturnTarget : null);
     else if (isMonth) this._enterMonthView();
+    else if (isYear) this._enterYearView();
     else if (isPhases) await this._enterPhasesView();
     else if (isSettings) this._enterSettingsView();
   },
@@ -2464,6 +2545,101 @@ const App = {
   _mvPrev() { if(this._monthViewMonth===1){this._monthViewYear--;this._monthViewMonth=12;}else this._monthViewMonth--; this._renderMonthView(); },
   _mvNext() { if(this._monthViewMonth===12){this._monthViewYear++;this._monthViewMonth=1;}else this._monthViewMonth++; this._renderMonthView(); },
   _mvGoToday() { const t=new Date(); this._monthViewYear=t.getFullYear(); this._monthViewMonth=t.getMonth()+1; this._renderMonthView(); },
+
+  // ── Year view ─────────────────────────────────────────────────────
+  _enterYearView() {
+    if (!this._yearViewYear) this._yearViewYear = new Date().getFullYear();
+    this._renderYearView();
+  },
+
+  _renderYearView() {
+    const year = this._yearViewYear;
+    const today = this.today();
+    const MONTH_NAMES = ['January','February','March','April','May','June',
+                         'July','August','September','October','November','December'];
+    const DOW = ['S','M','T','W','T','F','S'];
+    let monthsHtml = '';
+    for (let m = 1; m <= 12; m++) {
+      const firstDow    = new Date(year, m - 1, 1).getDay();
+      const daysInMonth = new Date(year, m, 0).getDate();
+      const daysInPrev  = new Date(year, m - 1, 0).getDate();
+      const rows        = Math.ceil((firstDow + daysInMonth) / 7);
+      const dowRow = DOW.map(d => `<div class="yv-dow-label">${d}</div>`).join('');
+      let cells = '';
+      for (let i = firstDow - 1; i >= 0; i--)
+        cells += `<div class="yv-day yv-day--other">${daysInPrev - i}</div>`;
+      for (let d = 1; d <= daysInMonth; d++) {
+        const ds = `${year}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+        const isToday = ds === today;
+        cells += `<div class="yv-day ${isToday ? 'yv-day--today' : 'yv-day--no-entry'}" data-yv-date="${ds}" onclick="App._yvClickDay('${ds}')">${d}</div>`;
+      }
+      const trailing = rows * 7 - firstDow - daysInMonth;
+      for (let d = 1; d <= trailing; d++)
+        cells += `<div class="yv-day yv-day--other">${d}</div>`;
+      monthsHtml += `
+        <div class="yv-month">
+          <div class="yv-month-header" onclick="App._yvGoToMonth(${year},${m})">${MONTH_NAMES[m-1]}</div>
+          <div class="yv-dow-row">${dowRow}</div>
+          <div class="yv-cal">${cells}</div>
+        </div>`;
+    }
+    const yv = document.getElementById('year-view');
+    yv.innerHTML = `
+      <div class="mv-header" style="max-width:900px;width:100%">
+        <button class="mv-nav-btn" onclick="App._yvPrev()">‹</button>
+        <button class="mv-nav-btn" onclick="App._yvNext()">›</button>
+        <div class="mv-title">${year}</div>
+        <button class="mv-today-btn" onclick="App._yvGoToday()">Today</button>
+      </div>
+      <div class="yv-grid">${monthsHtml}</div>`;
+    this._yvRefreshCells();
+  },
+
+  async _yvRefreshCells() {
+    const year = this._yearViewYear;
+    const from = `${year}-01-01`, to = `${year}-12-31`;
+    const rows = await fetch(`/api/entries/bulk?from=${from}&to=${to}`).then(r => r.json());
+    if (this._yearViewYear !== year) return;
+    const byDate = new Map(rows.map(e => [e.date, e]));
+    document.querySelectorAll('.yv-day[data-yv-date]').forEach(cell => {
+      const ds = cell.dataset.yvDate;
+      if (ds === this.today()) return;
+      const e = byDate.get(ds);
+      if (!e) return;
+      const hasLog  = !!(e.preview && e.preview.trim());
+      const hasData = !!(e.wellness || e.breakfast || e.lunch || e.dinner ||
+                         e.weight != null || e.calories || e.workout ||
+                         e.sex === 1 || (e.alcohol && e.alcohol !== '0'));
+      if (hasLog)       { cell.className = 'yv-day yv-day--has-log'; }
+      else if (hasData) { cell.className = 'yv-day yv-day--has-data'; }
+    });
+    this._yvRefreshPhases();
+  },
+
+  _yvRefreshPhases() {
+    document.querySelectorAll('.yv-day[data-yv-date]').forEach(cell => {
+      const ds = cell.dataset.yvDate;
+      const phase = this._phases.find(p => ds >= p.start_date && (!p.end_date || ds <= p.end_date));
+      cell.style.boxShadow = phase ? `inset 0 -2px 0 0 ${phase.color}` : '';
+    });
+  },
+
+  _yvPrev()    { this._yearViewYear--; this._renderYearView(); },
+  _yvNext()    { this._yearViewYear++; this._renderYearView(); },
+  _yvGoToday() { this._yearViewYear = new Date().getFullYear(); this._renderYearView(); },
+
+  _yvGoToMonth(year, month) {
+    this._monthViewYear  = year;
+    this._monthViewMonth = month;
+    this.setViewMode('month');
+  },
+
+  _yvClickDay(dateStr) {
+    const [y, m] = dateStr.split('-').map(Number);
+    this._monthViewYear  = y;
+    this._monthViewMonth = m;
+    this.setViewMode('month');
+  },
 
   _mvInitSwipe() {
     const drawer = document.getElementById('mv-drawer');
