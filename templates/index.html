@@ -316,6 +316,36 @@
     .notch-sunday { border-top-right-radius: 0; }
     .notch-sunday::before { left: auto; right: calc(-1 * var(--card-bw)); transform: none; }
 
+    /* ── Month chapter title — wood plank ─────────────────────────── */
+    .month-chapter {
+      /* width + margin-left set in JS to span full #feed-area */
+      position: relative;
+      z-index: 10;
+      /* Warm birch-plank gradient with subtle horizontal grain lines */
+      background:
+        repeating-linear-gradient(
+          91deg,
+          transparent 0px, transparent 28px,
+          rgba(148,100,42,0.028) 28px, rgba(148,100,42,0.028) 29px
+        ),
+        linear-gradient(180deg, #F9EDDC 0%, #F2E5CC 38%, #EDE0C4 62%, #F7ECDB 100%);
+      border-top: 1.5px solid rgba(148,104,48,0.20);
+      border-bottom: 1.5px solid rgba(128,88,38,0.26);
+      box-shadow: 0 4px 16px rgba(0,0,0,0.12), 0 1px 5px rgba(0,0,0,0.07),
+                  inset 0 1px 0 rgba(255,255,255,0.50);
+      padding: 13px 52px;
+      text-align: center;
+      font-family: 'Lora', serif;
+      font-size: 22px;
+      font-weight: 500;
+      color: #5C3A1E;
+      letter-spacing: 0.05em;
+      user-select: none;
+      pointer-events: none;
+    }
+    .month-chapter::before { content: '—'; color: rgba(128,82,32,0.30); margin-right: 14px; }
+    .month-chapter::after  { content: '—'; color: rgba(128,82,32,0.30); margin-left:  14px; }
+
     /* ── Phase banner ─────────────────────────────────────────────── */
     #feed { position: relative; }
 
@@ -446,6 +476,7 @@
     .entry-menu-dropdown { display: none; position: absolute; right: 0; top: 100%; background: var(--card); border: 1.5px solid var(--border); border-radius: var(--radius); box-shadow: 0 4px 12px rgba(0,0,0,0.1); min-width: 140px; z-index: 50; overflow: hidden; }
     .entry-menu-dropdown.open { display: block; }
     .entry-menu-item { display: block; width: 100%; padding: 10px 16px; background: none; border: none; font-family: 'Raleway', sans-serif; font-size: 11px; letter-spacing: 0.06em; text-align: left; cursor: pointer; color: var(--text); transition: background 0.12s; }
+    .menu-emoji { font-size: 15px; line-height: 1; vertical-align: middle; }
     .entry-menu-item:hover { background: var(--bg2); }
     .entry-menu-item.danger { color: var(--bad); }
     .entry-menu-item.danger.confirming { background: var(--bad-bg); font-weight: 600; }
@@ -1007,8 +1038,39 @@ const App = {
     return rect.top - feedRect.top;
   },
 
+  _insertMonthHeaders() {
+    const feed = document.getElementById('feed');
+    const feedArea = document.getElementById('feed-area');
+    if (!feed || !feedArea) return;
+    feed.querySelectorAll('.month-chapter').forEach(el => el.remove());
+
+    const feedRect = feed.getBoundingClientRect();
+    const areaRect = feedArea.getBoundingClientRect();
+    const leftOffset = feedRect.left - areaRect.left;
+    const fullWidth  = areaRect.width;
+
+    const MONTH_NAMES = ['January','February','March','April','May','June',
+                         'July','August','September','October','November','December'];
+    let lastYM = null;
+    feed.querySelectorAll('.feed-card[data-date]').forEach(card => {
+      const ym = card.dataset.date.slice(0, 7);
+      if (ym !== lastYM) {
+        const d = new Date(card.dataset.date + 'T12:00:00');
+        const header = document.createElement('div');
+        header.className = 'month-chapter';
+        header.textContent = `${MONTH_NAMES[d.getMonth()]} ${d.getFullYear()}`;
+        header.style.marginLeft = `-${leftOffset}px`;
+        header.style.width = `${fullWidth}px`;
+        const insertBefore = card.closest('#today-wrapper') || card;
+        feed.insertBefore(header, insertBefore);
+        lastYM = ym;
+      }
+    });
+  },
+
   _syncPhaseBanners() {
     document.querySelectorAll('.phase-banner').forEach(el => el.remove());
+    this._insertMonthHeaders();
     const feed = document.getElementById('feed');
     if (!feed) return;
 
@@ -1815,8 +1877,8 @@ const App = {
         <div class="entry-menu">
           <button class="entry-menu-btn" onclick="App.toggleEntryMenu(event)">⋯</button>
           <div class="entry-menu-dropdown" id="ae-menu">
-            <button class="entry-menu-item" onclick="App.openAddPhasePopup('${dateStr}', event)">Add a phase</button>
-            <button class="entry-menu-item danger" onclick="App._confirmAction(this, () => App.clearExpanded())">Clear day</button>
+            <button class="entry-menu-item" onclick="App.openAddPhasePopup('${dateStr}', event)"><span class="menu-emoji">🌙</span> Add a phase</button>
+            <button class="entry-menu-item danger" onclick="App._confirmAction(this, () => App.clearExpanded())"><span class="menu-emoji">🪓</span> Clear day</button>
           </div>
         </div>
       </div>
