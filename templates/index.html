@@ -2012,6 +2012,7 @@ const App = {
   // ── View mode ─────────────────────────────────────────────────────
   _viewMode: 'timeline',
   _monthViewYear: null,
+  _mvNavBusy: false,
   _monthViewMonth: null,
   _mvReturnTarget: null,
 
@@ -2153,6 +2154,8 @@ const App = {
 
   async _mvNavTo(dateStr, dir) {
     if (!this._expandedDate || dateStr === this._expandedDate) return;
+    if (this._mvNavBusy) return;
+    this._mvNavBusy = true;
     this._expandedDate = dateStr;
     const oldPanel = document.getElementById('active-editor');
     if (!oldPanel) return;
@@ -2188,6 +2191,7 @@ const App = {
         newPanel.style.cssText = '';
         drawer.style.height = '';
         oldPanel.remove();
+        this._mvNavBusy = false;
         this._renderEdSex(); this._renderEdCalRating(); this._renderEdAlcohol(); this._attachAutosave();
       }, 230);
     }));
