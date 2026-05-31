@@ -625,6 +625,8 @@
     .mv-ind { display: inline-block; width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
     .mv-ind--good { background: var(--good); } .mv-ind--meh { background: var(--meh); } .mv-ind--bad { background: var(--bad); }
     .mv-ind--food { background: #9A7A5A; } .mv-ind--health { background: var(--text2); } .mv-ind--drink { background: #7A5C9E; }
+    .mv-phase-band { position: absolute; left: 0; right: 0; height: 4px; cursor: pointer; z-index: 1; transition: filter 0.12s, opacity 0.12s; }
+    .mv-phase-band:hover { filter: brightness(1.18); opacity: 0.85; }
     #mv-drawer-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.48); backdrop-filter: blur(2px); z-index: 100; }
     #mv-drawer-overlay.open { display: block; }
     #mv-drawer {
@@ -2145,6 +2147,22 @@ const App = {
         inds.innerHTML = this._mvMakeIndicators(e);
         numEl.insertAdjacentElement('afterend',inds);
       }
+    });
+    // Phase bands — up to 3, oldest start_date first, absolute-positioned at top of cell
+    document.querySelectorAll('.mv-cell[data-mv-date]').forEach(cell => {
+      const ds = cell.dataset.mvDate;
+      const phases = this._phases
+        .filter(p => ds >= p.start_date && (!p.end_date || ds <= p.end_date))
+        .sort((a, b) => a.start_date.localeCompare(b.start_date))
+        .slice(0, 3);
+      phases.forEach((phase, i) => {
+        const band = document.createElement('div');
+        band.className = 'mv-phase-band';
+        band.style.cssText = `background:${phase.color};top:${i * 4}px;`;
+        band.title = phase.name;
+        band.addEventListener('click', e => { e.stopPropagation(); this._showPhasePopup({ mode: 'edit', phase }, e); });
+        cell.prepend(band);
+      });
     });
   },
 
