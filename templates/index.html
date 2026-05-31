@@ -321,30 +321,61 @@
       /* width + margin-left set in JS to span full #feed-area */
       position: relative;
       z-index: 3;
-      /* Warm birch-plank gradient with subtle horizontal grain lines */
+      /* 45° chamfered corners like a routed plank edge */
+      clip-path: polygon(
+        18px 0%, calc(100% - 18px) 0%,
+        100% 18px, 100% calc(100% - 18px),
+        calc(100% - 18px) 100%, 18px 100%,
+        0% calc(100% - 18px), 0% 18px
+      );
+      /* Layered grain: arch bands (flat-sawn look) + fine grain lines + edge highlights + base */
       background:
+        radial-gradient(ellipse 110% 50% at 50% 155%,  rgba(70,28,4,0.18)  0%, transparent 100%),
+        radial-gradient(ellipse  80% 35% at 25% 160%,  rgba(55,20,4,0.12)  0%, transparent 100%),
+        radial-gradient(ellipse  90% 40% at 78% 150%,  rgba(90,40,6,0.14)  0%, transparent 100%),
         repeating-linear-gradient(
-          91deg,
-          transparent 0px, transparent 28px,
-          rgba(148,100,42,0.028) 28px, rgba(148,100,42,0.028) 29px
+          179.4deg,
+          transparent          0px, transparent          5px,
+          rgba(80,32,4,0.07)   5px, rgba(80,32,4,0.07)   6px,
+          transparent          6px, transparent         13px,
+          rgba(55,20,4,0.05)  13px, rgba(55,20,4,0.05)  14px,
+          transparent         14px, transparent         25px,
+          rgba(100,44,6,0.08) 25px, rgba(100,44,6,0.08) 26px,
+          transparent         26px, transparent         36px,
+          rgba(65,24,4,0.04)  36px, rgba(65,24,4,0.04)  37px
         ),
-        linear-gradient(180deg, #F9EDDC 0%, #F2E5CC 38%, #EDE0C4 62%, #F7ECDB 100%);
-      border-top: 1.5px solid rgba(148,104,48,0.20);
-      border-bottom: 1.5px solid rgba(128,88,38,0.26);
-      box-shadow: 0 4px 16px rgba(0,0,0,0.12), 0 1px 5px rgba(0,0,0,0.07),
-                  inset 0 1px 0 rgba(255,255,255,0.50);
-      padding: 13px 52px;
+        linear-gradient(to bottom, rgba(255,215,120,0.45) 0%, transparent 9px),
+        linear-gradient(to top,    rgba(45,12,0,0.42)     0%, transparent 8px),
+        linear-gradient(to right,  rgba(255,200,100,0.18) 0%, transparent 6px),
+        linear-gradient(to left,   rgba(45,12,0,0.28)     0%, transparent 6px),
+        linear-gradient(180deg,
+          #D4912C 0%, #C07B1E 12%, #CD8C28 32%,
+          #B97020 52%, #C68024 72%, #D29030 88%, #C17E20 100%
+        );
+      filter: drop-shadow(0 5px 16px rgba(0,0,0,0.30)) drop-shadow(0 2px 4px rgba(0,0,0,0.20));
+      padding: 14px 80px;
       text-align: center;
       font-family: 'Lora', serif;
-      font-size: 22px;
-      font-weight: 500;
-      color: #5C3A1E;
-      letter-spacing: 0.05em;
+      font-size: 20px;
+      font-weight: 600;
+      color: #FAF0D8;
+      letter-spacing: 0.07em;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.65), 0 2px 8px rgba(0,0,0,0.35);
       user-select: none;
       pointer-events: none;
     }
-    .month-chapter::before { content: '—'; color: rgba(128,82,32,0.30); margin-right: 14px; }
-    .month-chapter::after  { content: '—'; color: rgba(128,82,32,0.30); margin-left:  14px; }
+    /* Darker inset plaque the text sits on */
+    .month-chapter::before {
+      content: '';
+      position: absolute;
+      top: 8px; bottom: 8px;
+      left: 36px; right: 36px;
+      z-index: -1;
+      background: linear-gradient(180deg, #50220A 0%, #3C1807 50%, #4C200A 100%);
+      border-radius: 2px;
+      box-shadow: 0 0 0 1px rgba(180,120,42,0.22), inset 0 1px 5px rgba(0,0,0,0.55);
+    }
+    .month-chapter::after { content: none; }
 
     /* ── Phase banner ─────────────────────────────────────────────── */
     #feed { position: relative; }
