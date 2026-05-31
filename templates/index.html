@@ -665,6 +665,12 @@
       border-radius: 20px;
       padding: 3px;
       box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+      transition: opacity 0.18s;
+    }
+    #right-controls.search-open #right-bubbles {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
     }
 
     /* ── Search float ─────────────────────────────────────────────── */
@@ -680,27 +686,58 @@
       background: none;
       margin-bottom: -44px;
     }
-    .search-wrap { position: relative; pointer-events: auto; }
-    #search-input {
-      font-family: 'Lora', serif;
-      font-size: 13px;
+    /* ── Search bubble ───────────────────────────────────────────────── */
+    #search-bubble {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
       background: rgba(244,239,228,0.92);
       backdrop-filter: blur(6px);
       border: 1px solid var(--border);
-      color: var(--text);
       border-radius: 20px;
-      padding: 7px 14px 7px 34px;
-      width: 220px;
-      outline: none;
-      transition: border-color 0.15s, width 0.2s, box-shadow 0.15s;
       box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+      overflow: hidden;
+      width: 34px;
+      height: 32px;
+      cursor: pointer;
+      transition: width 0.25s cubic-bezier(0.4,0,0.2,1), border-color 0.15s, box-shadow 0.15s;
     }
-    #search-input:focus { border-color: var(--accent); width: 270px; box-shadow: 0 2px 8px rgba(62,107,53,0.14); }
-    #search-input::placeholder { color: var(--muted); }
+    #search-bubble.open {
+      width: 240px;
+      cursor: default;
+      border-color: var(--accent);
+      box-shadow: 0 2px 8px rgba(62,107,53,0.14);
+    }
     .search-icon {
-      position: absolute; left: 11px; top: 50%; transform: translateY(-50%);
-      color: var(--muted); font-size: 15px; pointer-events: none; font-style: normal;
+      flex-shrink: 0;
+      width: 34px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 15px;
+      pointer-events: none;
+      font-style: normal;
+      line-height: 32px;
     }
+    #search-input {
+      font-family: 'Lora', serif;
+      font-size: 13px;
+      background: none;
+      border: none;
+      color: var(--text);
+      outline: none;
+      width: 0;
+      opacity: 0;
+      padding: 0;
+      pointer-events: none;
+      transition: opacity 0.12s;
+    }
+    #search-bubble.open #search-input {
+      width: calc(100% - 34px);
+      opacity: 1;
+      padding: 7px 14px 7px 0;
+      pointer-events: auto;
+    }
+    #search-input::placeholder { color: var(--muted); }
 
     /* ── Month view ───────────────────────────────────────────────── */
     #month-view {
@@ -769,7 +806,7 @@
 
     /* ── Phases view ──────────────────────────────────────────────── */
     #phases-view { display: none; flex-direction: column; height: 100%; overflow: hidden; padding-top: 58px; }
-    #feed-area.phases-mode .search-wrap { opacity: 0; pointer-events: none; }
+    #feed-area.phases-mode #search-bubble { opacity: 0; pointer-events: none; }
     .ph-view-header { display: flex; align-items: center; padding: 18px 32px; border-bottom: 1.5px solid var(--border); background: var(--bg); flex-shrink: 0; gap: 16px; }
     .ph-back-btn { font-family: 'Raleway', sans-serif; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; background: none; border: 1.5px solid var(--border); border-radius: var(--radius); padding: 6px 12px; cursor: pointer; color: var(--muted); transition: all 0.12s; }
     .ph-back-btn:hover { border-color: var(--accent); color: var(--accent); }
@@ -815,7 +852,7 @@
 
     /* ── Settings view ────────────────────────────────────────────── */
     #settings-view { display: none; flex-direction: column; height: 100%; overflow: hidden; padding-top: 58px; }
-    #feed-area.settings-mode .search-wrap { opacity: 0; pointer-events: none; }
+    /* settings-mode hides search bubble via phases-mode (both share that class) */
     #settings-body { flex: 1; overflow-y: auto; padding: 28px 32px 40px; max-width: 640px; width: 100%; margin: 0 auto; align-self: center; box-sizing: border-box; }
     #settings-body::-webkit-scrollbar { width: 5px; }
     #settings-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
@@ -898,9 +935,11 @@
           <button class="vt-btn" id="vt-phases" onclick="App.setViewMode('phases')">Phases</button>
           <button class="vt-btn" id="vt-settings" onclick="App.setViewMode('settings')">Settings</button>
         </div>
-        <div class="search-wrap">
+        <div id="search-bubble" onclick="App._openSearch(event)">
           <i class="search-icon">⌕</i>
-          <input type="text" id="search-input" placeholder="Search…" oninput="App.onSearch(this.value)">
+          <input type="text" id="search-input" placeholder="Search…"
+                 oninput="App.onSearch(this.value)"
+                 onclick="event.stopPropagation()">
         </div>
       </div>
     </div>
@@ -1049,7 +1088,10 @@ const App = {
     document.addEventListener('keydown', e => {
       const inField = e.target.matches('input,textarea,select');
       if ((e.metaKey || e.ctrlKey) && e.key === 's') { e.preventDefault(); this.saveExpanded(); }
-      if (e.key === 'Escape' && this._expandedDate) this.collapseCard(this._expandedDate);
+      if (e.key === 'Escape') {
+        if (document.getElementById('search-bubble')?.classList.contains('open')) { this._closeSearch(); return; }
+        if (this._expandedDate) this.collapseCard(this._expandedDate);
+      }
       const emptyLog = e.target.matches('textarea[data-field="log"]') && e.target.value === '';
       if ((!inField || emptyLog) && (e.key === 'ArrowLeft'  || e.key === 'ArrowUp'))   { e.preventDefault(); this._viewMode === 'month' && this._expandedDate ? (e.key === 'ArrowUp' ? this._mvNavTo(this._dateAdd(this._expandedDate, -7), 'up') : this._mvNavPrev()) : this.navPrev(); }
       if ((!inField || emptyLog) && (e.key === 'ArrowRight' || e.key === 'ArrowDown')) { e.preventDefault(); this._viewMode === 'month' && this._expandedDate ? (e.key === 'ArrowDown' ? this._mvNavTo(this._dateAdd(this._expandedDate, 7), 'down') : this._mvNavNext()) : this.navNext(); }
@@ -1605,6 +1647,12 @@ const App = {
 
   // ── Reset feed: scroll to a date (no re-fetch needed) ────────────
   async resetFeed(after) {
+    document.getElementById('search-bubble')?.classList.remove('open');
+    document.getElementById('right-controls')?.classList.remove('search-open');
+    if (this._searchOutsideHandler) {
+      document.removeEventListener('mousedown', this._searchOutsideHandler);
+      this._searchOutsideHandler = null;
+    }
     if (this._searchQuery) {
       // Exit search and restore current feed from memory
       this._searchQuery = '';
@@ -2273,6 +2321,7 @@ const App = {
 
   async setViewMode(mode) {
     if (mode === this._viewMode) return;
+    this._closeSearch();
     const prev = this._viewMode;
     if (prev === 'month') {
       this._mvReturnTarget = this._expandedDate
@@ -2696,6 +2745,34 @@ const App = {
 
   goHome() {
     this.resetFeed(null);
+  },
+
+  // ── Search bubble ─────────────────────────────────────────────────
+  _openSearch(e) {
+    const bubble = document.getElementById('search-bubble');
+    if (!bubble || bubble.classList.contains('open')) return;
+    bubble.classList.add('open');
+    document.getElementById('right-controls').classList.add('search-open');
+    setTimeout(() => document.getElementById('search-input')?.focus(), 220);
+    if (this._searchOutsideHandler) document.removeEventListener('mousedown', this._searchOutsideHandler);
+    this._searchOutsideHandler = ev => {
+      if (!bubble.contains(ev.target)) this._closeSearch();
+    };
+    setTimeout(() => document.addEventListener('mousedown', this._searchOutsideHandler), 0);
+  },
+
+  _closeSearch() {
+    const bubble = document.getElementById('search-bubble');
+    bubble?.classList.remove('open');
+    document.getElementById('right-controls')?.classList.remove('search-open');
+    if (this._searchOutsideHandler) {
+      document.removeEventListener('mousedown', this._searchOutsideHandler);
+      this._searchOutsideHandler = null;
+    }
+    const input = document.getElementById('search-input');
+    const hadQuery = input?.value || this._searchQuery;
+    if (input) { input.blur(); input.value = ''; }
+    if (hadQuery) { clearTimeout(this._searchTmr); this.goHome(); }
   },
 
   // ── Settings view ─────────────────────────────────────────────────
