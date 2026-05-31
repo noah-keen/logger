@@ -848,8 +848,8 @@ const App = {
       if ((e.metaKey || e.ctrlKey) && e.key === 's') { e.preventDefault(); this.saveExpanded(); }
       if (e.key === 'Escape' && this._expandedDate) this.collapseCard(this._expandedDate);
       const emptyLog = e.target.matches('textarea[data-field="log"]') && e.target.value === '';
-      if ((!inField || emptyLog) && (e.key === 'ArrowLeft'  || e.key === 'ArrowUp'))   { e.preventDefault(); this._viewMode === 'month' && this._expandedDate ? (e.key === 'ArrowUp' ? this._mvNavTo(this._dateAdd(this._expandedDate, -7), 'right') : this._mvNavPrev()) : this.navPrev(); }
-      if ((!inField || emptyLog) && (e.key === 'ArrowRight' || e.key === 'ArrowDown')) { e.preventDefault(); this._viewMode === 'month' && this._expandedDate ? (e.key === 'ArrowDown' ? this._mvNavTo(this._dateAdd(this._expandedDate, 7), 'left') : this._mvNavNext()) : this.navNext(); }
+      if ((!inField || emptyLog) && (e.key === 'ArrowLeft'  || e.key === 'ArrowUp'))   { e.preventDefault(); this._viewMode === 'month' && this._expandedDate ? (e.key === 'ArrowUp' ? this._mvNavTo(this._dateAdd(this._expandedDate, -7), 'up') : this._mvNavPrev()) : this.navPrev(); }
+      if ((!inField || emptyLog) && (e.key === 'ArrowRight' || e.key === 'ArrowDown')) { e.preventDefault(); this._viewMode === 'month' && this._expandedDate ? (e.key === 'ArrowDown' ? this._mvNavTo(this._dateAdd(this._expandedDate, 7), 'down') : this._mvNavNext()) : this.navNext(); }
       if (!inField && (e.key === 'Enter' || e.key === 'Tab') && this._expandedDate) {
         e.preventDefault();
         const card = document.querySelector(`[data-date="${this._expandedDate}"]`);
@@ -2160,8 +2160,11 @@ const App = {
     const oldPanel = document.getElementById('active-editor');
     if (!oldPanel) return;
 
-    const outX = dir === 'left' ? '-100%' : '100%';
-    const inX  = dir === 'left' ? '100%'  : '-100%';
+    const vertical = dir === 'up' || dir === 'down';
+    const outX = vertical ? '0' : (dir === 'left' ? '-100%' : '100%');
+    const outY = vertical ? (dir === 'up' ? '-100%' : '100%') : '0';
+    const inX  = vertical ? '0' : (dir === 'left' ? '100%' : '-100%');
+    const inY  = vertical ? (dir === 'up' ? '100%' : '-100%') : '0';
 
     const entry = await fetch(`/api/entry/${dateStr}`).then(r => r.json());
     if (this._expandedDate !== dateStr) return;
@@ -2175,8 +2178,8 @@ const App = {
 
     const drawer = oldPanel.parentElement;
     drawer.style.height = drawer.offsetHeight + 'px';
-    oldPanel.style.cssText = `position:absolute;inset:0;overflow-y:auto;transform:translateX(0);transition:none;`;
-    newPanel.style.cssText = `position:absolute;inset:0;overflow-y:auto;transform:translateX(${inX});transition:none;`;
+    oldPanel.style.cssText = `position:absolute;inset:0;overflow-y:auto;transform:translate(0,0);transition:none;`;
+    newPanel.style.cssText = `position:absolute;inset:0;overflow-y:auto;transform:translate(${inX},${inY});transition:none;`;
     drawer.appendChild(newPanel);
 
     const newY = parseInt(dateStr.slice(0,4)), newM = parseInt(dateStr.slice(5,7));
@@ -2184,8 +2187,8 @@ const App = {
 
     requestAnimationFrame(() => requestAnimationFrame(() => {
       const t = 'transform 0.22s ease';
-      oldPanel.style.transition = t; oldPanel.style.transform = `translateX(${outX})`;
-      newPanel.style.transition = t; newPanel.style.transform = 'translateX(0)';
+      oldPanel.style.transition = t; oldPanel.style.transform = `translate(${outX},${outY})`;
+      newPanel.style.transition = t; newPanel.style.transform = 'translate(0,0)';
       setTimeout(() => {
         newPanel.id = 'active-editor';
         newPanel.style.cssText = '';
