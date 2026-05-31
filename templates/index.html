@@ -346,41 +346,40 @@
           #B97020 52%, #C68024 72%, #D29030 88%, #C17E20 100%
         );
       box-shadow: 0 5px 16px rgba(0,0,0,0.28), 0 2px 4px rgba(0,0,0,0.18);
-      padding: 14px 80px;
+      padding: 10px 0;
       text-align: center;
-      font-family: 'Lora', serif;
-      font-size: 20px;
-      font-weight: 600;
-      color: #2A1A0E;
-      letter-spacing: 0.07em;
-      text-shadow: 0 1px 0 rgba(255,220,150,0.30);
       user-select: none;
       pointer-events: none;
     }
-    /* Silver metal plaque with screw circles on each side */
-    .month-chapter::before {
+    .month-chapter::before { content: none; }
+    .month-chapter::after  { content: none; }
+    /* Silver plaque — auto-sizes to content */
+    .month-plaque {
+      display: inline-block;
+      position: relative;
+      padding: 5px 32px;
+      background: #BFC1CF;
+      border-radius: 3px;
+      border: 1px solid rgba(130,132,148,0.55);
+      box-shadow: inset 0 1px 3px rgba(0,0,0,0.20), 0 1px 4px rgba(0,0,0,0.22);
+      font-family: 'Lora', serif;
+      font-size: 20px;
+      font-weight: 600;
+      color: #1E120A;
+      letter-spacing: 0.07em;
+    }
+    /* Screw circles */
+    .month-plaque::before, .month-plaque::after {
       content: '';
       position: absolute;
-      top: 11px; bottom: 11px;
-      left: 80px; right: 80px;
-      z-index: -1;
-      /* Two screw circles + silver metallic gradient */
-      background:
-        radial-gradient(circle 5px at 18px 50%,
-          rgba(255,255,255,0.95) 0%, rgba(185,188,200,0.9) 50%, rgba(108,110,125,0.85) 85%, transparent 100%
-        ),
-        radial-gradient(circle 5px at calc(100% - 18px) 50%,
-          rgba(255,255,255,0.95) 0%, rgba(185,188,200,0.9) 50%, rgba(108,110,125,0.85) 85%, transparent 100%
-        ),
-        linear-gradient(180deg,
-          #D8D8E2 0%, #B0B2C0 22%, #D2D2DC 45%, #9496A6 68%, #C0C0CC 100%
-        );
-      border-radius: 3px;
-      border: 1px solid rgba(150,152,168,0.50);
-      box-shadow: inset 0 1px 4px rgba(0,0,0,0.22), inset 0 -1px 2px rgba(255,255,255,0.18),
-                  0 1px 4px rgba(0,0,0,0.22);
+      top: 50%; transform: translateY(-50%);
+      width: 9px; height: 9px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 32%, rgba(255,255,255,0.95) 0%, rgba(180,182,198,0.9) 48%, rgba(100,102,118,0.88) 100%);
+      box-shadow: inset 0 1px 2px rgba(0,0,0,0.28);
     }
-    .month-chapter::after { content: none; }
+    .month-plaque::before { left: 11px; }
+    .month-plaque::after  { right: 11px; }
 
     /* ── Phase banner ─────────────────────────────────────────────── */
     #feed { position: relative; }
@@ -1094,7 +1093,7 @@ const App = {
         const d = new Date(card.dataset.date + 'T12:00:00');
         const header = document.createElement('div');
         header.className = 'month-chapter';
-        header.textContent = `${MONTH_NAMES[d.getMonth()]} ${d.getFullYear()}`;
+        header.innerHTML = `<span class="month-plaque">${MONTH_NAMES[d.getMonth()]} ${d.getFullYear()}</span>`;
         header.style.marginLeft = `-${leftOffset}px`;
         header.style.width = `${fullWidth}px`;
         const insertBefore = card.closest('#today-wrapper') || card;
