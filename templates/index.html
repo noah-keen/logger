@@ -617,9 +617,7 @@
     .mv-cell-num { font-family: 'Raleway', sans-serif; font-size: 12px; font-weight: 500; color: var(--text2); width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; border-radius: 50%; margin-bottom: 4px; }
     .mv-cell--today .mv-cell-num { background: var(--accent); color: #fff; }
     .mv-cell--other-month .mv-cell-num { color: var(--muted); opacity: 0.4; }
-    .mv-cell--has-entry { background: var(--accent-bg); border-left: 3px solid var(--accent); }
-    .mv-cell--has-entry:hover { background: #fbe5d2; }
-    .mv-cell--data-only { background: #f7f4ee; }
+    .mv-cell--no-entry { opacity: 0.38; }
     .mv-cell-preview { font-family: 'Lora', serif; font-size: 10.5px; line-height: 1.5; color: var(--text2); margin-top: 3px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
     .mv-cell-indicators { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 5px; }
     .mv-ind { display: inline-block; width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
@@ -2132,10 +2130,10 @@ const App = {
     const byDate = new Map(rows.map(e=>[e.date,e]));
     document.querySelectorAll('.mv-cell[data-mv-date]').forEach(cell => {
       const e = byDate.get(cell.dataset.mvDate);
-      if (!e) return;
+      if (!e) { cell.classList.add('mv-cell--no-entry'); return; }
       const hasLog = !!(e.preview&&e.preview.trim());
       const hasData = !!(e.wellness||e.breakfast||e.lunch||e.dinner||e.weight!=null||e.calories||e.workout||e.sex===1||(e.alcohol&&e.alcohol!=='0'));
-      if (!hasLog&&!hasData) return;
+      if (!hasLog&&!hasData) { cell.classList.add('mv-cell--no-entry'); return; }
       const numEl = cell.querySelector('.mv-cell-num');
       if (hasLog) {
         cell.classList.add('mv-cell--has-entry');
