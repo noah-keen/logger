@@ -1576,6 +1576,7 @@ const App = {
     });
 
     if (!closestDate) return;
+    this._viewingDate = closestDate;
     const ym = this.fmtDate(closestDate).ym;
     if (ym !== this._activeYM) this._highlightCalMonth(ym);
   },
