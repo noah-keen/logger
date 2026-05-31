@@ -796,7 +796,7 @@
 
     /* ── Phases view ──────────────────────────────────────────────── */
     #phases-view { display: none; flex-direction: column; height: 100%; overflow: hidden; padding-top: 58px; }
-    #feed-area.phases-mode #search-btn { opacity: 0; pointer-events: none; }
+    /* search-btn visible in all view modes so search always works */
     .ph-view-header { display: flex; align-items: center; padding: 18px 32px; border-bottom: 1.5px solid var(--border); background: var(--bg); flex-shrink: 0; gap: 16px; }
     .ph-back-btn { font-family: 'Raleway', sans-serif; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; background: none; border: 1.5px solid var(--border); border-radius: var(--radius); padding: 6px 12px; cursor: pointer; color: var(--muted); transition: all 0.12s; }
     .ph-back-btn:hover { border-color: var(--accent); color: var(--accent); }
@@ -1675,6 +1675,7 @@ const App = {
   // past/future occurrences just like the normal feed.
   // Text queries load all matching DB entries at once with scroll disabled.
   async _doSearch(q) {
+    this._ensureTimelineVisible();
     const prevExpanded  = this._expandedDate;
     const isPattern     = this._isPatternQuery(q) && this._showEmptyDays;
 
@@ -2302,6 +2303,23 @@ const App = {
   _mvNavBusy: false,
   _monthViewMonth: null,
   _mvReturnTarget: null,
+
+  // Switch the UI to timeline without touching search state or reloading the feed.
+  // Used by _doSearch so searching from phases/month/settings auto-navigates to timeline.
+  _ensureTimelineVisible() {
+    if (this._viewMode === 'timeline') return;
+    if (this._viewMode === 'month' && this._expandedDate) this._mvCloseDrawer(true);
+    this._viewMode = 'timeline';
+    document.getElementById('feed-inner').style.display    = '';
+    document.getElementById('month-view').style.display    = 'none';
+    document.getElementById('phases-view').style.display   = 'none';
+    document.getElementById('settings-view').style.display = 'none';
+    document.getElementById('vt-timeline').classList.add('active');
+    document.getElementById('vt-month').classList.remove('active');
+    document.getElementById('vt-phases').classList.remove('active');
+    document.getElementById('vt-settings').classList.remove('active');
+    document.getElementById('feed-area').classList.remove('phases-mode');
+  },
 
   async setViewMode(mode) {
     if (mode === this._viewMode) return;
