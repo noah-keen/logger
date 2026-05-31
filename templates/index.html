@@ -2702,9 +2702,9 @@ const App = {
 
     const vertical = dir === 'up' || dir === 'down';
     const outX = vertical ? '0' : (dir === 'left' ? '-100%' : '100%');
-    const outY = vertical ? (dir === 'up' ? '-100%' : '100%') : '0';
+    const outY = vertical ? (dir === 'up' ? '100%' : '-100%') : '0';
     const inX  = vertical ? '0' : (dir === 'left' ? '100%' : '-100%');
-    const inY  = vertical ? (dir === 'up' ? '100%' : '-100%') : '0';
+    const inY  = vertical ? (dir === 'up' ? '-100%' : '100%') : '0';
 
     const entry = await fetch(`/api/entry/${dateStr}`).then(r => r.json());
     if (this._expandedDate !== dateStr) return;
