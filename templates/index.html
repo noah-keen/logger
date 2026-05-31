@@ -2069,7 +2069,10 @@ const App = {
   async jumpToMonth(year, month) {
     const ym    = `${year}-${String(month).padStart(2,'0')}`;
     const after = `${ym}-01`;
-    const target = this._showEmptyDays ? after : this._findFirstVisibleDateInMonth(ym) || after;
+    const monthHasEntries = !!(this._calData[year]?.[String(month).padStart(2,'0')]);
+    const target = monthHasEntries
+      ? (this._findFirstVisibleDateInMonth(ym) || after)
+      : after;
     this._highlightCalMonth(ym);
 
     const card = document.querySelector(`.feed-card[data-date="${target}"]`);
@@ -2078,7 +2081,7 @@ const App = {
       return;
     }
 
-    if (!this._showEmptyDays) {
+    if (monthHasEntries) {
       const data = await fetch(`/api/entries?content_only=1&after=${after}&limit=1`).then(r => r.json());
       if (data.entries && data.entries.length > 0) {
         await this._loadFeed(data.entries[0].date);
