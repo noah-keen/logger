@@ -518,8 +518,11 @@
     .pp-save:hover { background: var(--accent-dim); border-color: var(--accent-dim); }
     .pp-cancel { background: none; color: var(--muted); }
     .pp-cancel:hover { border-color: var(--text2); color: var(--text); }
-    .pp-del { background: none; color: var(--bad); border-color: transparent; flex: 0 0 auto; padding: 7px 10px; }
-    .pp-del:hover { background: var(--bad-bg); border-color: var(--bad); }
+    .pp-del { border-color: transparent; flex: 0 0 auto; padding: 7px 10px; }
+    /* ── Shared danger-delete button state ───────────────────────── */
+    .btn-delete { background: none; color: var(--bad); cursor: pointer; transition: all 0.15s; }
+    .btn-delete:hover, .btn-delete.confirming { background: var(--bad-bg); border-color: var(--bad); }
+    .btn-delete.confirming { font-weight: 600; }
     .pp-err { font-family: 'Raleway', sans-serif; font-size: 10px; color: var(--bad); margin-top: 10px; display: none; }
     .pp-err.show { display: block; }
 
@@ -800,9 +803,7 @@
     .ph-save-msg { font-family: 'Raleway', sans-serif; font-size: 10px; color: var(--good); flex: 1; min-height: 14px; }
     .ph-err-msg { font-family: 'Raleway', sans-serif; font-size: 10px; color: var(--bad); flex: 1; min-height: 14px; display: none; }
     .ph-err-msg.show { display: block; }
-    .ph-del-btn { font-family: 'Raleway', sans-serif; font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; background: none; border: 1.5px solid var(--border); border-radius: var(--radius); padding: 6px 12px; cursor: pointer; color: var(--bad); transition: all 0.15s; }
-    .ph-del-btn:hover, .ph-del-btn.confirming { background: var(--bad-bg); border-color: var(--bad); }
-    .ph-del-btn.confirming { font-weight: 600; }
+    .ph-del-btn { font-family: 'Raleway', sans-serif; font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; border: 1.5px solid var(--border); border-radius: var(--radius); padding: 6px 12px; }
     .ph-save-btn { font-family: 'Raleway', sans-serif; font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; background: var(--accent); border: none; border-radius: var(--radius); padding: 7px 16px; cursor: pointer; color: #fff; transition: background 0.15s; }
     .ph-save-btn:hover { background: var(--accent-dim); }
     .ph-cancel-btn { font-family: 'Raleway', sans-serif; font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; background: none; border: 1.5px solid var(--border); border-radius: var(--radius); padding: 6px 12px; cursor: pointer; color: var(--muted); transition: all 0.15s; }
@@ -1253,7 +1254,7 @@ const App = {
         <div class="pp-swatches">${swatches}</div>
       </div>
       <div class="pp-actions">
-        ${isEdit ? `<button class="pp-btn pp-del" onclick="App._deletePhaseFromPopup(${phase.id})">Delete</button>` : ''}
+        ${isEdit ? `<button class="pp-btn pp-del btn-delete" onclick="App._confirmAction(this,()=>App._deletePhaseFromPopup(${phase.id}))">Delete</button>` : ''}
         <button class="pp-btn pp-cancel" onclick="App._closePhasePopup()">Cancel</button>
         <button class="pp-btn pp-save" onclick="App._savePhaseFromPopup(${isEdit ? phase.id : 0})">
           ${isEdit ? 'Save' : 'Add'}
@@ -2563,7 +2564,7 @@ const App = {
         <div class="ph-row-footer">
           <span class="ph-save-msg" id="ph-save-msg-${phase.id}"></span>
           <span class="ph-err-msg" id="ph-err-msg-${phase.id}">End date must be after start date.</span>
-          <button class="ph-del-btn" onclick="App._confirmAction(this,()=>App._phDelete(${phase.id}))">Delete</button>
+          <button class="ph-del-btn btn-delete" onclick="App._confirmAction(this,()=>App._phDelete(${phase.id}))">Delete</button>
         </div>
       </div>`;
     ['ph-name-','ph-start-','ph-end-'].forEach(prefix => {
