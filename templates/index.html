@@ -915,9 +915,21 @@
     #settings-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
     .stg-section { margin-bottom: 32px; }
     .stg-section-title { font-family: 'Raleway', sans-serif; font-size: 10px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
-    .stg-row { display: flex; align-items: center; gap: 14px; background: var(--card); border: 1.5px solid var(--border); border-radius: 10px; padding: 16px 18px; cursor: default; }
+    .stg-row { display: flex; align-items: center; gap: 14px; background: var(--card); border: 1.5px solid var(--border); border-radius: 10px; padding: 16px 18px; cursor: default; margin-bottom: 8px; }
+    .stg-row:last-child { margin-bottom: 0; }
+    .stg-row--block { flex-direction: column; align-items: stretch; gap: 12px; }
+    .stg-row-top { display: flex; align-items: center; gap: 14px; }
     .stg-row-label { font-family: 'Lora', serif; font-size: 15px; font-weight: 500; color: var(--text); white-space: nowrap; }
     .stg-row-desc { font-family: 'Raleway', sans-serif; font-size: 11px; color: var(--muted); flex: 1; }
+    .stg-day-btns { display: flex; gap: 5px; }
+    .stg-day-btn {
+      flex: 1; padding: 7px 0;
+      font-family: 'Raleway', sans-serif; font-size: 11px; letter-spacing: 0.05em;
+      background: var(--bg); border: 1.5px solid var(--border); border-radius: var(--radius);
+      color: var(--muted); cursor: pointer; transition: all 0.14s;
+    }
+    .stg-day-btn:hover:not(.active) { border-color: var(--text2); color: var(--text); }
+    .stg-day-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
     .stg-toggle {
       position: relative; flex-shrink: 0;
       width: 40px; height: 22px;
@@ -1034,6 +1046,21 @@
             <span class="stg-row-desc">Include days with no entries in the timeline feed</span>
             <button class="stg-toggle" id="stg-show-empty" onclick="App._stgToggleShowEmpty()"></button>
           </label>
+          <label class="stg-row stg-row--block">
+            <div class="stg-row-top">
+              <span class="stg-row-label">Start of week</span>
+              <span class="stg-row-desc">First column on calendars and first notch on the timeline</span>
+            </div>
+            <div class="stg-day-btns" id="stg-week-start-btns">
+              <button class="stg-day-btn" data-day="0" onclick="App._stgSetWeekStart(0)">Sun</button>
+              <button class="stg-day-btn" data-day="1" onclick="App._stgSetWeekStart(1)">Mon</button>
+              <button class="stg-day-btn" data-day="2" onclick="App._stgSetWeekStart(2)">Tue</button>
+              <button class="stg-day-btn" data-day="3" onclick="App._stgSetWeekStart(3)">Wed</button>
+              <button class="stg-day-btn" data-day="4" onclick="App._stgSetWeekStart(4)">Thu</button>
+              <button class="stg-day-btn" data-day="5" onclick="App._stgSetWeekStart(5)">Fri</button>
+              <button class="stg-day-btn" data-day="6" onclick="App._stgSetWeekStart(6)">Sat</button>
+            </div>
+          </label>
         </div>
       </div>
     </div>
@@ -1092,6 +1119,7 @@ const App = {
   _visibleDates: new Set(),  // cards currently intersecting the viewport
   _visObs:       null,       // IntersectionObserver for scroll tracking
   _showEmptyDays: true,
+  _weekStart:     1,          // 0=Sun 1=Mon … 6=Sat; default Monday
 
   today() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; },
 
@@ -1186,6 +1214,7 @@ const App = {
       }
     });
     this._mvInitSwipe();
+    this._weekStart = parseInt(localStorage.getItem('weekStart') ?? '1', 10);
     document.getElementById('feed-area').classList.toggle('show-empty', this._showEmptyDays);
     await this._loadPhases();
     await this._loadCalendar();
@@ -1864,10 +1893,11 @@ const App = {
     if (isEmpty) card.dataset.empty = 'true';
     card.dataset.date = e.date;
     card.innerHTML = this._renderCompact(e);
-    const _dow = new Date(e.date + 'T12:00:00').getDay(); // 0=Sun
-    const _dayIdx = (_dow + 6) % 7;                       // Mon=0 … Sun=6
+    const _dow    = new Date(e.date + 'T12:00:00').getDay();          // 0=Sun … 6=Sat
+    const _dayIdx = (_dow - this._weekStart + 7) % 7;                 // 0=first … 6=last
     card.style.setProperty('--notch-x', ((_dayIdx + 0.5) / 7 * 100).toFixed(2) + '%');
-    card.dataset.dow = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'][_dayIdx];
+    const _ALL_DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+    card.dataset.dow = _ALL_DAYS[(this._weekStart + _dayIdx) % 7];
     if (_dayIdx === 0) card.classList.add('notch-monday');
     if (_dayIdx === 6) card.classList.add('notch-sunday');
     if (this._visObs) this._visObs.observe(card);
@@ -2455,11 +2485,13 @@ const App = {
     const month = this._monthViewMonth;
     const today = this.today();
     const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-    const DOW_LABELS  = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
-    const firstDow    = new Date(year, month - 1, 1).getDay();
-    const daysInMonth = new Date(year, month, 0).getDate();
-    const daysInPrev  = new Date(year, month - 1, 0).getDate();
-    const rows        = Math.ceil((firstDow + daysInMonth) / 7);
+    const _DOW_SHORT   = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+    const DOW_LABELS   = Array.from({length:7}, (_,i) => _DOW_SHORT[(this._weekStart + i) % 7]);
+    const _rawFirst    = new Date(year, month - 1, 1).getDay();
+    const firstDow     = (_rawFirst - this._weekStart + 7) % 7;
+    const daysInMonth  = new Date(year, month, 0).getDate();
+    const daysInPrev   = new Date(year, month - 1, 0).getDate();
+    const rows         = Math.ceil((firstDow + daysInMonth) / 7);
     let cells = '';
     for (let i = firstDow - 1; i >= 0; i--)
       cells += `<div class="mv-cell mv-cell--other-month"><div class="mv-cell-num">${daysInPrev - i}</div></div>`;
@@ -2557,10 +2589,12 @@ const App = {
     const today = this.today();
     const MONTH_NAMES = ['January','February','March','April','May','June',
                          'July','August','September','October','November','December'];
-    const DOW = ['S','M','T','W','T','F','S'];
+    const _DOW_SINGLE = ['S','M','T','W','T','F','S'];
+    const DOW = Array.from({length:7}, (_,i) => _DOW_SINGLE[(this._weekStart + i) % 7]);
     let monthsHtml = '';
     for (let m = 1; m <= 12; m++) {
-      const firstDow    = new Date(year, m - 1, 1).getDay();
+      const _rawFirst   = new Date(year, m - 1, 1).getDay();
+      const firstDow    = (_rawFirst - this._weekStart + 7) % 7;
       const daysInMonth = new Date(year, m, 0).getDate();
       const daysInPrev  = new Date(year, m - 1, 0).getDate();
       const rows        = Math.ceil((firstDow + daysInMonth) / 7);
@@ -2955,6 +2989,13 @@ const App = {
   _enterSettingsView() {
     const btn = document.getElementById('stg-show-empty');
     if (btn) btn.classList.toggle('on', this._showEmptyDays);
+    this._stgSyncWeekStart();
+  },
+
+  _stgSyncWeekStart() {
+    document.querySelectorAll('#stg-week-start-btns .stg-day-btn').forEach(b =>
+      b.classList.toggle('active', +b.dataset.day === this._weekStart)
+    );
   },
 
   _stgToggleShowEmpty() {
@@ -2963,6 +3004,16 @@ const App = {
     if (cb) cb.checked = this._showEmptyDays;
     const btn = document.getElementById('stg-show-empty');
     if (btn) btn.classList.toggle('on', this._showEmptyDays);
+  },
+
+  _stgSetWeekStart(day) {
+    if (this._weekStart === day) return;
+    this._weekStart = day;
+    localStorage.setItem('weekStart', day);
+    this._stgSyncWeekStart();
+    // Re-render any calendar view that's currently visible
+    if (this._viewMode === 'month') this._renderMonthView();
+    else if (this._viewMode === 'year') this._renderYearView();
   },
 
   onSearch(val) {
