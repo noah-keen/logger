@@ -643,6 +643,25 @@
     .vt-btn:hover:not(.active) { color: var(--text); }
     .vt-btn.active { background: var(--accent); color: #fff; }
 
+    /* ── Right controls (settings bubble + search) ────────────────── */
+    #right-controls {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+    }
+    #right-bubbles {
+      pointer-events: auto;
+      display: flex;
+      gap: 2px;
+      background: rgba(244,239,228,0.92);
+      backdrop-filter: blur(6px);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 3px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    }
+
     /* ── Search float ─────────────────────────────────────────────── */
     #search-float {
       position: sticky;
@@ -870,12 +889,16 @@
       <div id="view-toggle">
         <button class="vt-btn active" id="vt-timeline" onclick="App.setViewMode('timeline')">Timeline</button>
         <button class="vt-btn" id="vt-month" onclick="App.setViewMode('month')">Month</button>
-        <button class="vt-btn" id="vt-phases" onclick="App.setViewMode('phases')">Phases</button>
-        <button class="vt-btn" id="vt-settings" onclick="App.setViewMode('settings')">Settings</button>
       </div>
-      <div class="search-wrap">
-        <i class="search-icon">⌕</i>
-        <input type="text" id="search-input" placeholder="Search…" oninput="App.onSearch(this.value)">
+      <div id="right-controls">
+        <div id="right-bubbles">
+          <button class="vt-btn" id="vt-phases" onclick="App.setViewMode('phases')">Phases</button>
+          <button class="vt-btn" id="vt-settings" onclick="App.setViewMode('settings')">Settings</button>
+        </div>
+        <div class="search-wrap">
+          <i class="search-icon">⌕</i>
+          <input type="text" id="search-input" placeholder="Search…" oninput="App.onSearch(this.value)">
+        </div>
       </div>
     </div>
 
