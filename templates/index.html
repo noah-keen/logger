@@ -2141,7 +2141,7 @@ const App = {
       if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
       e.preventDefault();
       if (locked) return;
-      if (Math.abs(e.deltaX) < 40) return;
+      if (Math.abs(e.deltaX) < 60) return;
       locked = true;
       e.deltaX > 0 ? this._mvNavNext('left') : this._mvNavPrev('right');
       setTimeout(() => { locked = false; }, 300);
