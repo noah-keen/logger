@@ -770,10 +770,15 @@
       border: 1px solid var(--border); border-top: none; border-radius: 0 0 var(--radius) var(--radius);
       overflow: hidden; max-width: 900px; width: 100%; margin-bottom: 32px;
     }
-    .mv-cell { background: var(--card); padding: 8px 10px; min-height: 90px; cursor: pointer; transition: background 0.1s; position: relative; overflow: hidden; min-width: 0; }
+    .mv-cell { background: var(--card); padding: 8px 10px; min-height: 90px; cursor: pointer; transition: background 0.1s; position: relative; min-width: 0; }
     .mv-cell:hover { background: var(--accent-bg); }
-    .mv-cell--other-month { opacity: 0; cursor: pointer; transition: opacity 0.15s ease; }
-    .mv-cell--other-month.mv-peek-visible { opacity: 1; }
+    .mv-cell--other-month { cursor: pointer; }
+    .mv-cell--other-month::after {
+      content: ''; position: absolute; inset: -1px;
+      background: var(--bg); z-index: 3; pointer-events: none;
+      transition: opacity 0.15s ease;
+    }
+    .mv-cell--other-month.mv-peek-visible::after { opacity: 0; }
     .mv-cell-num { font-family: 'Raleway', sans-serif; font-size: 12px; font-weight: 500; color: var(--text2); width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; border-radius: 50%; margin-bottom: 4px; }
     .mv-cell--today .mv-cell-num { background: var(--accent); color: #fff; }
     .mv-cell--no-entry { background: #F5F1E8; }
