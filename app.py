@@ -11,7 +11,9 @@ Open:  http://localhost:8080
 """
 import os
 import re
+import json
 import sqlite3
+import tempfile
 from datetime import datetime, date, timedelta
 from flask import Flask, render_template, request, jsonify
 
@@ -74,6 +76,36 @@ def init_db():
             "INSERT INTO phases (name, start_date, end_date, color) VALUES (?,?,?,?)",
             ('College', '2012-09-08', '2016-08-01', '#5B7FA6')
         )
+    # ── Integration tables ──────────────────────────────────────────
+    conn.execute('''
+        CREATE TABLE IF NOT EXISTS import_log (
+            id           INTEGER PRIMARY KEY AUTOINCREMENT,
+            source       TEXT    NOT NULL,
+            filename     TEXT,
+            imported_at  TEXT    NOT NULL,
+            record_count INTEGER DEFAULT 0
+        )
+    ''')
+    conn.execute('''
+        CREATE TABLE IF NOT EXISTS events (
+            id          INTEGER PRIMARY KEY AUTOINCREMENT,
+            import_id   INTEGER NOT NULL,
+            date        TEXT    NOT NULL,
+            source      TEXT    NOT NULL,
+            event_type  TEXT    NOT NULL,
+            title       TEXT,
+            description TEXT,
+            start_time  TEXT,
+            end_time    TEXT,
+            metadata    TEXT
+        )
+    ''')
+    conn.execute('''
+        CREATE TABLE IF NOT EXISTS source_prefs (
+            source  TEXT PRIMARY KEY,
+            visible INTEGER DEFAULT 1
+        )
+    ''')
     conn.commit()
     conn.close()
 
@@ -452,6 +484,155 @@ def get_stats():
     ]
     conn.close()
     return jsonify({'total': total, 'years': years})
+
+
+# ── Integration helpers ────────────────────────────────────────────────
+
+def _get_importers():
+    """Return a list of all registered importer instances."""
+    from integrations.apple_calendar import ICSImporter
+    return [ICSImporter()]
+
+
+def _detect_and_import(tmp_path: str, original_filename: str) -> dict:
+    """Run the first matching importer on tmp_path and persist results."""
+    importers = _get_importers()
+    importer  = next((i for i in importers if i.can_handle(original_filename)), None)
+    if importer is None:
+        return {'error': f'No importer found for {original_filename!r}'}
+
+    evts = importer.run(tmp_path)
+
+    now  = datetime.now().isoformat()
+    conn = get_db()
+    cur  = conn.execute(
+        'INSERT INTO import_log (source, filename, imported_at, record_count) VALUES (?,?,?,?)',
+        (importer.source_name, original_filename, now, len(evts))
+    )
+    import_id = cur.lastrowid
+
+    conn.executemany(
+        '''INSERT INTO events
+           (import_id, date, source, event_type, title, description, start_time, end_time, metadata)
+           VALUES (?,?,?,?,?,?,?,?,?)''',
+        [
+            (import_id, e.date, e.source, e.event_type, e.title,
+             e.description, e.start_time, e.end_time,
+             json.dumps(e.metadata) if e.metadata else '{}')
+            for e in evts
+        ]
+    )
+    # Ensure source_prefs row exists so it shows up in /api/sources
+    conn.execute(
+        'INSERT OR IGNORE INTO source_prefs (source, visible) VALUES (?,1)',
+        (importer.source_name,)
+    )
+    conn.commit()
+    conn.close()
+    return {'ok': True, 'import_id': import_id, 'count': len(evts),
+            'source': importer.source_name, 'filename': original_filename}
+
+
+# ── Integration API routes ─────────────────────────────────────────────
+
+@app.route('/api/events/<date_str>')
+def get_events(date_str):
+    if not _valid_date(date_str):
+        return jsonify({'error': f'Invalid date: {date_str!r}'}), 400
+    conn   = get_db()
+    hidden = {r[0] for r in conn.execute(
+        "SELECT source FROM source_prefs WHERE visible = 0"
+    ).fetchall()}
+    rows   = conn.execute(
+        '''SELECT e.id, e.date, e.source, e.event_type, e.title,
+                  e.description, e.start_time, e.end_time, e.metadata
+           FROM events e
+           WHERE e.date = ?
+           ORDER BY CASE WHEN e.start_time IS NULL THEN 0 ELSE 1 END,
+                    e.start_time, e.title''',
+        (date_str,)
+    ).fetchall()
+    conn.close()
+    events = []
+    for row in rows:
+        ev = dict(row)
+        if ev['source'] in hidden:
+            continue
+        try:
+            ev['metadata'] = json.loads(ev['metadata'] or '{}')
+        except Exception:
+            ev['metadata'] = {}
+        events.append(ev)
+    sources = sorted({e['source'] for e in events})
+    return jsonify({'events': events, 'sources': sources})
+
+
+@app.route('/api/import', methods=['POST'])
+def do_import():
+    if 'file' not in request.files:
+        return jsonify({'error': 'No file uploaded'}), 400
+    f        = request.files['file']
+    filename = f.filename or 'upload'
+    suffix   = os.path.splitext(filename)[1] or '.tmp'
+    with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp:
+        f.save(tmp.name)
+        tmp_path = tmp.name
+    try:
+        result = _detect_and_import(tmp_path, filename)
+    finally:
+        try:
+            os.unlink(tmp_path)
+        except OSError:
+            pass
+    if 'error' in result:
+        return jsonify(result), 400
+    return jsonify(result)
+
+
+@app.route('/api/import/log')
+def get_import_log():
+    conn = get_db()
+    rows = conn.execute(
+        'SELECT * FROM import_log ORDER BY imported_at DESC'
+    ).fetchall()
+    conn.close()
+    return jsonify([dict(r) for r in rows])
+
+
+@app.route('/api/import/<int:import_id>', methods=['DELETE'])
+def delete_import(import_id):
+    conn = get_db()
+    conn.execute('DELETE FROM events    WHERE import_id = ?', (import_id,))
+    conn.execute('DELETE FROM import_log WHERE id        = ?', (import_id,))
+    conn.commit()
+    conn.close()
+    return jsonify({'ok': True})
+
+
+@app.route('/api/sources')
+def get_sources():
+    conn = get_db()
+    rows = conn.execute(
+        'SELECT source, visible FROM source_prefs ORDER BY source'
+    ).fetchall()
+    conn.close()
+    return jsonify([dict(r) for r in rows])
+
+
+@app.route('/api/sources/<source>/toggle', methods=['POST'])
+def toggle_source(source):
+    conn = get_db()
+    conn.execute(
+        '''INSERT INTO source_prefs (source, visible) VALUES (?, 1)
+           ON CONFLICT(source) DO UPDATE SET visible = 1 - visible''',
+        (source,)
+    )
+    conn.commit()
+    row = conn.execute(
+        'SELECT visible FROM source_prefs WHERE source = ?', (source,)
+    ).fetchone()
+    conn.close()
+    return jsonify({'source': source, 'visible': row['visible'] if row else 1})
 
 
 if __name__ == '__main__':
