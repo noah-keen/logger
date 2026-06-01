@@ -448,6 +448,7 @@
       color: rgba(255,255,255,0.92);
       letter-spacing: 0.25em;
       white-space: nowrap;
+      overflow: hidden;
       user-select: none;
       pointer-events: none;
       text-shadow: 0 1px 2px rgba(0,0,0,0.40);
@@ -771,10 +772,11 @@
     }
     .mv-cell { background: var(--card); padding: 8px 10px; min-height: 90px; cursor: pointer; transition: background 0.1s; position: relative; overflow: hidden; min-width: 0; }
     .mv-cell:hover { background: var(--accent-bg); }
-    .mv-cell--other-month { background: var(--bg); cursor: default; pointer-events: none; }
+    .mv-cell--other-month { opacity: 0; cursor: pointer; transition: opacity 0.15s ease; }
+    .mv-cell--other-month.mv-peek-visible { opacity: 1; }
     .mv-cell-num { font-family: 'Raleway', sans-serif; font-size: 12px; font-weight: 500; color: var(--text2); width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; border-radius: 50%; margin-bottom: 4px; }
     .mv-cell--today .mv-cell-num { background: var(--accent); color: #fff; }
-    .mv-cell--other-month .mv-cell-num { color: var(--muted); opacity: 0.4; }
+    .mv-cell--no-entry { background: #F5F1E8; }
     .mv-cell--no-entry .mv-cell-num { opacity: 0.38; }
     .mv-cell-preview { font-family: 'Lora', serif; font-size: 10.5px; line-height: 1.5; color: var(--text2); margin-top: 3px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
     .mv-cell-indicators { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 5px; }
@@ -1709,6 +1711,7 @@ const App = {
       const label = document.createElement('span');
       label.className = 'phase-banner-label';
       label.textContent = phase.name.toUpperCase();
+      label.style.maxHeight = Math.max(0, height - 24) + 'px';
       inner.appendChild(label);
       banner.appendChild(inner);
 
@@ -3296,16 +3299,25 @@ const App = {
     const daysInMonth  = new Date(year, month, 0).getDate();
     const daysInPrev   = new Date(year, month - 1, 0).getDate();
     const rows         = Math.ceil((firstDow + daysInMonth) / 7);
+    const prevYear  = month === 1  ? year - 1 : year;
+    const prevMonth = month === 1  ? 12 : month - 1;
+    const nextYear  = month === 12 ? year + 1 : year;
+    const nextMonth = month === 12 ? 1  : month + 1;
     let cells = '';
-    for (let i = firstDow - 1; i >= 0; i--)
-      cells += `<div class="mv-cell mv-cell--other-month"><div class="mv-cell-num">${daysInPrev - i}</div></div>`;
+    for (let i = firstDow - 1; i >= 0; i--) {
+      const d = daysInPrev - i;
+      const ds = `${prevYear}-${String(prevMonth).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+      cells += `<div class="mv-cell mv-cell--other-month" data-mv-date="${ds}" data-mv-group="prev" onclick="App._mvOpenDay('${ds}')"><div class="mv-cell-num">${d}</div></div>`;
+    }
     for (let d = 1; d <= daysInMonth; d++) {
       const ds = `${year}-${String(month).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
       cells += `<div class="mv-cell${ds===today?' mv-cell--today':''}" data-mv-date="${ds}" onclick="App._mvOpenDay('${ds}')"><div class="mv-cell-num">${d}</div></div>`;
     }
     const trailing = rows * 7 - firstDow - daysInMonth;
-    for (let d = 1; d <= trailing; d++)
-      cells += `<div class="mv-cell mv-cell--other-month"><div class="mv-cell-num">${d}</div></div>`;
+    for (let d = 1; d <= trailing; d++) {
+      const ds = `${nextYear}-${String(nextMonth).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+      cells += `<div class="mv-cell mv-cell--other-month" data-mv-date="${ds}" data-mv-group="next" onclick="App._mvOpenDay('${ds}')"><div class="mv-cell-num">${d}</div></div>`;
+    }
     const mv = document.getElementById('month-view');
     mv.style.flexDirection = 'column';
     mv.style.alignItems = 'center';
@@ -3318,13 +3330,24 @@ const App = {
       </div>
       <div class="mv-dow-row">${DOW_LABELS.map(d=>`<div class="mv-dow-label">${d}</div>`).join('')}</div>
       <div class="mv-grid">${cells}</div>`;
+    // Wire hover-reveal for other-month peek groups
+    ['prev', 'next'].forEach(group => {
+      const groupCells = [...mv.querySelectorAll(`.mv-cell--other-month[data-mv-group="${group}"]`)];
+      if (!groupCells.length) return;
+      let leaveTimer = null;
+      const show = () => { clearTimeout(leaveTimer); groupCells.forEach(c => c.classList.add('mv-peek-visible')); };
+      const hide = () => { leaveTimer = setTimeout(() => groupCells.forEach(c => c.classList.remove('mv-peek-visible')), 100); };
+      groupCells.forEach(c => { c.addEventListener('mouseenter', show); c.addEventListener('mouseleave', hide); });
+    });
     this._mvRefreshCells();
   },
 
   async _mvRefreshCells() {
     const year = this._monthViewYear, month = this._monthViewMonth;
     const pad = n => String(n).padStart(2,'0');
-    const from = `${year}-${pad(month)}-01`, to = `${year}-${pad(month)}-${new Date(year,month,0).getDate()}`;
+    const allDates = [...document.querySelectorAll('.mv-cell[data-mv-date]')].map(c => c.dataset.mvDate).sort();
+    const from = allDates[0]      || `${year}-${pad(month)}-01`;
+    const to   = allDates[allDates.length - 1] || `${year}-${pad(month)}-${new Date(year,month,0).getDate()}`;
     const rows = await fetch(`/api/entries/bulk?from=${from}&to=${to}`).then(r=>r.json());
     if (this._monthViewYear!==year||this._monthViewMonth!==month) return;
     const byDate = new Map(rows.map(e=>[e.date,e]));
