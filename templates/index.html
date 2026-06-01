@@ -1960,6 +1960,17 @@ const App = {
     wrapper.insertAdjacentElement('afterend', sentinel);
     if (this._todayObs) this._todayObs.observe(sentinel);
 
+    // Clicking anywhere in the wrapper (padding, label) toggles the today card
+    wrapper.addEventListener('click', evt => {
+      if (evt.target.closest('.feed-card')) return; // card handles its own clicks
+      if (evt.target.closest('.fc-editor') || evt.target.closest('.entry-menu')) return;
+      const tc = wrapper.querySelector('.feed-card[data-date]');
+      if (!tc) return;
+      const date = tc.dataset.date;
+      if (tc.classList.contains('expanded')) this.collapseCard(date);
+      else this.expandCard(date);
+    });
+
     // Nudge wrapper down if the TODAY badge overlaps the card's day-name notch tab
     requestAnimationFrame(() => {
       const badge = document.getElementById('today-label');
