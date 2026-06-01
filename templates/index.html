@@ -1075,6 +1075,124 @@
       white-space: nowrap;
     }
 
+    /* ── Transaction pill ───────────────────────────────────────── */
+    .txn-pill-wrap { position: relative; flex-shrink: 0; }
+    .txn-pill {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-family: 'Raleway', sans-serif;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      background: #FBF6EC;
+      border: 1.5px solid rgba(160,112,16,0.28);
+      border-radius: 20px;
+      padding: 4px 10px 4px 8px;
+      color: #7A5010;
+      cursor: default;
+      user-select: none;
+      transition: background 0.14s, border-color 0.14s, color 0.14s;
+      white-space: nowrap;
+    }
+    .txn-pill-wrap:hover .txn-pill {
+      background: #A07010;
+      border-color: #A07010;
+      color: #fff;
+    }
+    .txn-pill-icon { font-size: 12px; line-height: 1; }
+    .txn-popover {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 5px);
+      width: 280px;
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 0 6px 28px rgba(0,0,0,0.11), 0 1px 4px rgba(0,0,0,0.06);
+      z-index: 200;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-5px);
+      transition: opacity 0.14s, transform 0.14s;
+      overflow: hidden;
+    }
+    .txn-pill-wrap:hover .txn-popover {
+      opacity: 1;
+      pointer-events: all;
+      transform: translateY(0);
+    }
+    .txn-popover-hd {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      padding: 9px 14px;
+      background: #FBF6EC;
+      border-bottom: 1px solid var(--border);
+    }
+    .txn-popover-title {
+      font-family: 'Raleway', sans-serif;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #7A5010;
+    }
+    .txn-popover-total {
+      font-family: 'Raleway', sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+    .txn-popover-body {
+      padding: 4px 0 6px;
+      max-height: 320px;
+      overflow-y: auto;
+    }
+    .txn-popover-body::-webkit-scrollbar { width: 4px; }
+    .txn-popover-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+    .txn-cat-label {
+      font-family: 'Raleway', sans-serif;
+      font-size: 8px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      padding: 8px 14px 3px;
+      border-top: 1px solid var(--border);
+      margin-top: 2px;
+    }
+    .txn-cat-label:first-child { border-top: none; margin-top: 0; padding-top: 5px; }
+    .txn-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 14px;
+      transition: background 0.08s;
+    }
+    .txn-row:hover { background: var(--bg); }
+    .txn-row-merchant {
+      font-family: 'Lora', serif;
+      font-size: 13px;
+      color: var(--text);
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .txn-row-amount {
+      font-family: 'Raleway', sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      color: var(--text2);
+    }
+    .txn-row--credit .txn-row-amount { color: var(--good); }
+    .txn-row--credit .txn-row-merchant { color: var(--muted); }
+
     /* ── Integrations (inside Settings) ─────────────────────────── */
     .intg-sub-label {
       font-family: 'Raleway', sans-serif;
@@ -1248,10 +1366,10 @@
         <div class="stg-section" id="stg-integrations">
           <div class="stg-section-title">Integrations</div>
           <div class="intg-drop-zone" id="intg-drop-zone">
-            <input type="file" id="intg-file-input" accept=".ics" style="display:none" onchange="App._intgHandleFileInput(this)">
+            <input type="file" id="intg-file-input" accept=".ics,.csv" style="display:none" onchange="App._intgHandleFileInput(this)">
             <div class="intg-drop-icon">📅</div>
             <div class="intg-drop-text">Drop a file here or click to browse</div>
-            <div class="intg-drop-sub">Supported: .ics (Apple Calendar, Outlook, Google Calendar)</div>
+            <div class="intg-drop-sub">Supported: .ics (Calendar) · .csv (Credit card / bank)</div>
           </div>
           <div class="intg-status" id="intg-import-status"></div>
 
@@ -2248,8 +2366,10 @@ const App = {
     if (this._pendingExpand !== dateStr) return;
     this._pendingExpand = null;
 
-    const e      = entry || {};
-    const events = (evtData && evtData.events) ? evtData.events : [];
+    const e       = entry || {};
+    const allEvts = (evtData && evtData.events) ? evtData.events : [];
+    const calEvts = allEvts.filter(ev => ev.event_type === 'calendar_event');
+    const txnEvts = allEvts.filter(ev => ev.event_type === 'transaction');
     this._edSexOn      = !!e.sex;
     this._edCalRating  = e.calories || null;
     this._edAlcohol    = e.alcohol != null ? String(e.alcohol) : '0';
@@ -2257,7 +2377,7 @@ const App = {
     const ed = document.createElement('div');
     ed.className = 'fc-editor';
     ed.id = 'active-editor';
-    ed.innerHTML = this._renderEditor(dateStr, e, false, events);
+    ed.innerHTML = this._renderEditor(dateStr, e, false, calEvts, txnEvts);
 
     // Reveal card and editor together in the same frame — no blank flash
     this._expandedDate = dateStr;
@@ -2305,7 +2425,7 @@ const App = {
     else feed.appendChild(card);
   },
 
-  _renderEditor(dateStr, e, monthView=false, events=[]) {
+  _renderEditor(dateStr, e, monthView=false, calEvts=[], txnEvts=[]) {
     const fmt    = this.fmtDate(dateStr);
     const locked = dateStr.slice(0, 4) < String(new Date().getFullYear());
 
@@ -2324,15 +2444,16 @@ const App = {
             ${monthView ? fmt.mvFull : fmt.mini}
             <button class="btn-unlock" title="Unlock to edit">${LOCK_CLOSED}</button>
           </div>
-          ${this._renderEventsPill(events)}
+          ${this._renderCalPill(calEvts)}
+          ${this._renderTxnPill(txnEvts)}
         </div>
         <div class="fc-editor-body">${body}</div>`;
     }
 
-    return this._renderEditorForm(dateStr, e, monthView, events);
+    return this._renderEditorForm(dateStr, e, monthView, calEvts, txnEvts);
   },
 
-  _renderEditorForm(dateStr, e, monthView=false, events=[]) {
+  _renderEditorForm(dateStr, e, monthView=false, calEvts=[], txnEvts=[]) {
     const fmt = this.fmtDate(dateStr);
     const wasLocked = dateStr.slice(0, 4) < String(new Date().getFullYear());
     const isToday   = dateStr === this.today();
@@ -2341,7 +2462,8 @@ const App = {
     return `
       <div class="fc-editor-header">
         <div class="entry-date${isToday ? ' entry-date-today' : ''}">${dateLabel}${wasLocked ? `<span class="btn-lock-icon btn-relock" title="Re-lock entry">${LOCK_OPEN}</span>` : ''}</div>
-        ${this._renderEventsPill(events)}
+        ${this._renderCalPill(calEvts)}
+        ${this._renderTxnPill(txnEvts)}
         <div class="entry-menu">
           <button class="entry-menu-btn" onclick="App.toggleEntryMenu(event)">⋯</button>
           <div class="entry-menu-dropdown" id="ae-menu">
@@ -2410,76 +2532,137 @@ const App = {
 
   // Returns an HTML string for the "📅 N events" pill + hover popover.
   // Inserted into the fc-editor-header between the date label and the ⋯ menu.
-  _renderEventsPill(events) {
-    if (!events || !events.length) return '';
-    const count = events.length;
+  // ── Calendar pill ────────────────────────────────────────────────
+  _renderCalPill(calEvts) {
+    if (!calEvts || !calEvts.length) return '';
+    const count = calEvts.length;
     const label = count === 1 ? '1 event' : `${count} events`;
 
-    // Group by calendar name (from metadata), fall back to source label
-    const SOURCE_LABELS = { apple_calendar: 'Calendar' };
+    // Group by calendar name
     const byCal = {};
-    for (const ev of events) {
-      const key = (ev.metadata?.calendar) || SOURCE_LABELS[ev.source] || ev.source;
+    for (const ev of calEvts) {
+      const key = ev.metadata?.calendar || 'Calendar';
       (byCal[key] = byCal[key] || []).push(ev);
     }
-
     const cals = Object.keys(byCal);
     let rows = '';
     for (const cal of cals) {
-      const evs = byCal[cal];
-      if (cals.length > 1) {
-        rows += `<div class="ev-cal-label">${this._esc(cal)}</div>`;
-      }
-      for (const ev of evs) {
-        const timeStr  = ev.start_time ? this._fmt12h(ev.start_time) : 'All day';
+      if (cals.length > 1) rows += `<div class="ev-cal-label">${this._esc(cal)}</div>`;
+      for (const ev of byCal[cal]) {
+        const timeStr   = ev.start_time ? this._fmt12h(ev.start_time) : 'All day';
         const timeClass = ev.start_time ? 'ev-row-time' : 'ev-row-time ev-row-allday';
         const loc = ev.metadata?.location
           ? `<div class="ev-row-loc">📍 ${this._esc(ev.metadata.location)}</div>` : '';
         rows += `<div class="ev-row">
           <div class="${timeClass}">${timeStr}</div>
           <div class="ev-row-info">
-            <div class="ev-row-title">${this._esc(ev.title || '')}</div>
-            ${loc}
+            <div class="ev-row-title">${this._esc(ev.title || '')}</div>${loc}
           </div>
         </div>`;
       }
     }
-
     return `<div class="events-pill-wrap">
-      <div class="events-pill">
-        <span class="events-pill-icon">📅</span>
-        <span>${label}</span>
-      </div>
+      <div class="events-pill"><span class="events-pill-icon">📅</span><span>${label}</span></div>
       <div class="events-popover">
-        <div class="events-popover-hd">
-          <span class="events-popover-title">Calendar Events</span>
-        </div>
+        <div class="events-popover-hd"><span class="events-popover-title">Calendar Events</span></div>
         <div class="events-popover-body">${rows}</div>
       </div>
     </div>`;
   },
 
-  // Live-swap just the pill on the currently-expanded card (no full re-render).
-  async _refreshEventsPill() {
+  // ── Transaction pill ─────────────────────────────────────────────
+  _renderTxnPill(txnEvts) {
+    if (!txnEvts || !txnEvts.length) return '';
+
+    const debits  = txnEvts.filter(t => (t.metadata?.amount ?? 0) > 0);
+    const credits = txnEvts.filter(t => (t.metadata?.amount ?? 0) < 0);
+    const total   = debits.reduce((s, t) => s + (t.metadata?.amount ?? 0), 0);
+
+    // Pill label: always show dollar total
+    const fmt = n => n >= 1000
+      ? '$' + (n / 1000).toFixed(1) + 'k'
+      : '$' + (Number.isInteger(Math.round(n)) && n >= 10 ? Math.round(n) : n.toFixed(2));
+    const totalStr = fmt(total);
+
+    // Summary line in popover header
+    const n    = txnEvts.length;
+    const noun = n === 1 ? 'charge' : 'charges';
+    const creditNote = credits.length
+      ? ` · ${credits.length} refund${credits.length > 1 ? 's' : ''}` : '';
+    const summary = `${totalStr} · ${n} ${noun}${creditNote}`;
+
+    // Rows sorted: credits last, then by amount desc
+    const sorted = [...txnEvts].sort((a, b) => {
+      const aAmt = a.metadata?.amount ?? 0, bAmt = b.metadata?.amount ?? 0;
+      if (aAmt > 0 && bAmt <= 0) return -1;
+      if (aAmt <= 0 && bAmt > 0) return 1;
+      return bAmt - aAmt;
+    });
+
+    // Group by category if all rows have one
+    const hasCats = sorted.every(t => t.metadata?.category);
+    let rows = '';
+    if (hasCats) {
+      const byCat = {};
+      for (const t of sorted) {
+        const cat = t.metadata.category;
+        (byCat[cat] = byCat[cat] || []).push(t);
+      }
+      for (const [cat, ts] of Object.entries(byCat)) {
+        rows += `<div class="txn-cat-label">${this._esc(cat)}</div>`;
+        rows += ts.map(t => this._txnRow(t)).join('');
+      }
+    } else {
+      rows = sorted.map(t => this._txnRow(t)).join('');
+    }
+
+    return `<div class="txn-pill-wrap">
+      <div class="txn-pill"><span class="txn-pill-icon">💳</span><span>${totalStr}</span></div>
+      <div class="txn-popover">
+        <div class="txn-popover-hd">
+          <span class="txn-popover-title">Transactions</span>
+          <span class="txn-popover-total">${summary}</span>
+        </div>
+        <div class="txn-popover-body">${rows}</div>
+      </div>
+    </div>`;
+  },
+
+  _txnRow(t) {
+    const amt      = t.metadata?.amount ?? 0;
+    const isCredit = amt < 0;
+    const sign     = isCredit ? '−$' : '$';
+    const amtStr   = sign + Math.abs(amt).toFixed(2);
+    return `<div class="txn-row${isCredit ? ' txn-row--credit' : ''}">
+      <div class="txn-row-merchant">${this._esc(t.title || '')}</div>
+      <div class="txn-row-amount">${amtStr}</div>
+    </div>`;
+  },
+
+  // Live-swap both pills on the currently-expanded card without a full re-render.
+  async _refreshPills() {
     if (!this._expandedDate) return;
     const ed = this._getActiveEditorEl();
     if (!ed) return;
     const evtData = await fetch(`/api/events/${this._expandedDate}`)
       .then(r => r.json()).catch(() => ({events:[]}));
-    const events = evtData.events || [];
-    // Remove existing pill (if any)
-    ed.querySelector('.events-pill-wrap')?.remove();
-    if (!events.length) return;
-    const pillHtml = this._renderEventsPill(events);
-    // Re-insert: unlocked → before .entry-menu in the header; locked → top of body
+    const allEvts = evtData.events || [];
+    const calEvts = allEvts.filter(ev => ev.event_type === 'calendar_event');
+    const txnEvts = allEvts.filter(ev => ev.event_type === 'transaction');
+
+    // Remove all existing pills
+    ed.querySelectorAll('.events-pill-wrap, .txn-pill-wrap').forEach(p => p.remove());
+
+    const pillsHtml = this._renderCalPill(calEvts) + this._renderTxnPill(txnEvts);
+    if (!pillsHtml) return;
     const header = ed.querySelector('.fc-editor-header');
     if (header) {
       const menu = header.querySelector('.entry-menu');
       menu
-        ? menu.insertAdjacentHTML('beforebegin', pillHtml)
-        : header.insertAdjacentHTML('beforeend', pillHtml);
+        ? menu.insertAdjacentHTML('beforebegin', pillsHtml)
+        : header.insertAdjacentHTML('beforeend', pillsHtml);
     } else {
-      ed.querySelector('.fc-editor-body')?.insertAdjacentHTML('afterbegin', pillHtml);
+      ed.querySelector('.fc-editor-body')?.insertAdjacentHTML('afterbegin', pillsHtml);
     }
   },
 
@@ -2501,7 +2684,7 @@ const App = {
       el.innerHTML = '<div class="intg-empty">No imports yet.</div>';
       return;
     }
-    const SOURCE_LABELS = { apple_calendar: 'Calendar (.ics)' };
+    const SOURCE_LABELS = { apple_calendar: 'Calendar (.ics)', credit_card: 'Credit Card (.csv)' };
     el.innerHTML = log.map(row => {
       const label = SOURCE_LABELS[row.source] || row.source;
       const d     = new Date(row.imported_at);
@@ -2522,8 +2705,14 @@ const App = {
       el.innerHTML = '<div class="intg-empty">No integrations imported yet.</div>';
       return;
     }
-    const SOURCE_LABELS = { apple_calendar: 'Apple Calendar / iCal' };
-    const SOURCE_DESC   = { apple_calendar: '.ics files from Apple Calendar, Outlook, or Google' };
+    const SOURCE_LABELS = {
+      apple_calendar: 'Apple Calendar / iCal',
+      credit_card:    'Credit Card / Bank',
+    };
+    const SOURCE_DESC = {
+      apple_calendar: '.ics files from Apple Calendar, Outlook, or Google',
+      credit_card:    'CSV exports from Chase, BofA, Capital One, Amex, and more',
+    };
     el.innerHTML = sources.map(s => {
       const label = SOURCE_LABELS[s.source] || s.source;
       const desc  = SOURCE_DESC[s.source]   || '';
@@ -2558,11 +2747,12 @@ const App = {
       } else {
         if (status) {
           status.className = 'intg-status ok';
-          status.textContent = `✓ Imported ${data.count} events from "${data.filename}"`;
+          const noun = data.source === 'credit_card' ? 'transactions' : 'events';
+          status.textContent = `✓ Imported ${data.count} ${noun} from "${data.filename}"`;
         }
         await this._intgRefresh();
         // Refresh pill on open card in case today or the expanded date got new events
-        await this._refreshEventsPill();
+        await this._refreshPills();
       }
     } catch {
       if (status) { status.className = 'intg-status err'; status.textContent = 'Import failed — check the file and try again.'; }
@@ -2573,7 +2763,7 @@ const App = {
     if (!confirm('Remove this import and all its events from your log?')) return;
     await fetch(`/api/import/${importId}`, { method: 'DELETE' });
     await this._intgRefresh();
-    await this._refreshEventsPill();
+    await this._refreshPills();
   },
 
   async _intgToggleSource(source, btn) {
@@ -2581,7 +2771,7 @@ const App = {
     const data = await res.json();
     btn.classList.toggle('on', data.visible !== 0);
     btn.title = data.visible !== 0 ? 'Hide on day cards' : 'Show on day cards';
-    await this._refreshEventsPill();
+    await this._refreshPills();
   },
 
   _getActiveEditorEl() {
@@ -2613,13 +2803,15 @@ const App = {
       fetch(`/api/entry/${dateStr}`).then(r => r.json()),
       fetch(`/api/events/${dateStr}`).then(r => r.json()).catch(() => ({events:[]})),
     ]);
-    const e      = entry || {};
-    const events = (evtData && evtData.events) ? evtData.events : [];
+    const e       = entry || {};
+    const allEvts = (evtData && evtData.events) ? evtData.events : [];
+    const calEvts = allEvts.filter(ev => ev.event_type === 'calendar_event');
+    const txnEvts = allEvts.filter(ev => ev.event_type === 'transaction');
     this._edSexOn    = !!e.sex;
     this._edCalRating = e.calories || null;
     this._edAlcohol   = e.alcohol != null ? String(e.alcohol) : '0';
     ed.className = 'fc-editor';
-    ed.innerHTML = this._renderEditorForm(dateStr, e, false, events);
+    ed.innerHTML = this._renderEditorForm(dateStr, e, false, calEvts, txnEvts);
     this._renderEdSex();
     this._renderEdCalRating();
     this._renderEdAlcohol();
