@@ -435,13 +435,14 @@ def create_phase():
     if not ok:
         return jsonify({'error': err}), 400
     conn = get_db()
-    conn.execute(
+    cur = conn.execute(
         'INSERT INTO phases (name, start_date, end_date, color) VALUES (?,?,?,?)',
         (d['name'].strip(), d['start_date'], d.get('end_date') or None, d.get('color', '#5B7FA6'))
     )
+    new_id = cur.lastrowid
     conn.commit()
     conn.close()
-    return jsonify({'ok': True})
+    return jsonify({'ok': True, 'id': new_id})
 
 
 @app.route('/api/phases/<int:phase_id>', methods=['PUT'])

@@ -1654,15 +1654,19 @@ const App = {
     }
 
     if (existingId) {
+      const before = this._phases.find(p => p.id === existingId);
+      if (before) this._pushUndo({ type:'phase_edit', id:existingId, data:{ name:before.name, start_date:before.start_date, end_date:before.end_date, color:before.color } });
       await fetch(`/api/phases/${existingId}`, {
         method: 'PUT', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name, start_date: start, end_date: end, color }),
       });
     } else {
-      await fetch('/api/phases', {
+      const res = await fetch('/api/phases', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name, start_date: start, end_date: end, color }),
       });
+      const json = await res.json();
+      if (json.id) this._pushUndo({ type:'phase_add', id:json.id });
     }
     this._closePhasePopup();
     await this._loadPhases();
@@ -1672,6 +1676,8 @@ const App = {
   },
 
   async _deletePhaseFromPopup(phaseId) {
+    const before = this._phases.find(p => p.id === phaseId);
+    if (before) this._pushUndo({ type:'phase_delete', data:{ name:before.name, start_date:before.start_date, end_date:before.end_date, color:before.color } });
     await fetch(`/api/phases/${phaseId}`, { method: 'DELETE' });
     this._closePhasePopup();
     await this._loadPhases();
@@ -2634,7 +2640,7 @@ const App = {
     this._autosaveTmr = setTimeout(() => this.saveExpanded(), 800);
   },
 
-  setEdAlcohol(val) { this._pushUndo(this._expandedDate, this._collectEditor()); this._edAlcohol = val; this._renderEdAlcohol(); this._scheduleAutosave(); },
+  setEdAlcohol(val) { this._pushUndo({ type:'entry', date:this._expandedDate, data:this._collectEditor() }); this._edAlcohol = val; this._renderEdAlcohol(); this._scheduleAutosave(); },
   _renderEdAlcohol() {
     const colorOf = v => v === '0' ? 'd-good' : v === '10+' ? 'd-bad' : ['7','8','9'].includes(v) ? 'd-warm' : 'd-meh';
     ['0','1','2','3','4','5','6','7','8','9','10+'].forEach(v => {
@@ -2662,7 +2668,7 @@ const App = {
     }
   },
 
-  setEdCalRating(val) { this._pushUndo(this._expandedDate, this._collectEditor()); this._edCalRating = (this._edCalRating===val)?null:val; this._renderEdCalRating(); this._scheduleAutosave(); },
+  setEdCalRating(val) { this._pushUndo({ type:'entry', date:this._expandedDate, data:this._collectEditor() }); this._edCalRating = (this._edCalRating===val)?null:val; this._renderEdCalRating(); this._scheduleAutosave(); },
   _renderEdCalRating() {
     ['Good','Meh','Bad'].forEach(w => {
       const btn = document.getElementById('ae-c-'+w.toLowerCase());
@@ -2672,7 +2678,7 @@ const App = {
   },
 
   toggleEdSex() {
-    this._pushUndo(this._expandedDate, this._collectEditor());
+    this._pushUndo({ type:'entry', date:this._expandedDate, data:this._collectEditor() });
     this._edSexOn = !this._edSexOn;
     this._renderEdSex();
     this._scheduleAutosave();
@@ -2700,43 +2706,76 @@ const App = {
     if (check) check.textContent = this._edSexOn ? '✓' : '\xa0';
   },
 
-  _pushUndo(date, data) {
-    if (!date) return;
-    this._undoStack.push({ date, data });
+  _pushUndo(action) {
+    this._undoStack.push(action);
     if (this._undoStack.length > 50) this._undoStack.shift();
   },
 
   async _undo() {
     if (!this._undoStack.length) return;
-    const { date, data } = this._undoStack.pop();
-    clearTimeout(this._autosaveTmr);
-    await fetch(`/api/entry/${date}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data),
-    });
-    if (this._expandedDate === date) {
-      this._edSexOn = !!data.sex;
-      this._edCalRating = data.calories || null;
-      this._edAlcohol = data.alcohol != null ? String(data.alcohol) : '0';
-      const ed = this._getActiveEditorEl();
-      if (ed) {
-        ['log','breakfast','lunch','dinner','workout','wellness'].forEach(f => {
-          const el = ed.querySelector(`[data-field="${f}"]`);
-          if (el) el.value = data[f] != null ? data[f] : '';
-        });
-        const weightEl = ed.querySelector('[data-field="weight"]');
-        if (weightEl) weightEl.value = data.weight != null ? data.weight : '';
-        this._renderEdSex();
-        this._renderEdCalRating();
-        this._renderEdAlcohol();
+    const action = this._undoStack.pop();
+
+    if (action.type === 'entry') {
+      const { date, data } = action;
+      clearTimeout(this._autosaveTmr);
+      await fetch(`/api/entry/${date}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+      if (this._expandedDate === date) {
+        this._edSexOn = !!data.sex;
+        this._edCalRating = data.calories || null;
+        this._edAlcohol = data.alcohol != null ? String(data.alcohol) : '0';
+        const ed = this._getActiveEditorEl();
+        if (ed) {
+          ['log','breakfast','lunch','dinner','workout','wellness'].forEach(f => {
+            const el = ed.querySelector(`[data-field="${f}"]`);
+            if (el) el.value = data[f] != null ? data[f] : '';
+          });
+          const weightEl = ed.querySelector('[data-field="weight"]');
+          if (weightEl) weightEl.value = data.weight != null ? data.weight : '';
+          this._renderEdSex();
+          this._renderEdCalRating();
+          this._renderEdAlcohol();
+        }
+      } else {
+        await this.jumpToDate(date);
       }
-    } else {
-      await this.jumpToDate(date);
+      this._loadCalendar();
+      const msg = this._getActiveEditorEl()?.querySelector('#ae-save-msg');
+      if (msg) { msg.textContent = 'Undone'; msg.className = 'save-msg show ok'; setTimeout(() => msg.classList.remove('show'), 1500); }
+
+    } else if (action.type === 'phase_add') {
+      await fetch(`/api/phases/${action.id}`, { method: 'DELETE' });
+      await this._loadPhases();
+      this._renderPhasesView();
+      this._syncPhaseBanners();
+      this._mvRefreshPhaseBands();
+      this._loadCalendar();
+
+    } else if (action.type === 'phase_delete') {
+      await fetch('/api/phases', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(action.data),
+      });
+      await this._loadPhases();
+      this._renderPhasesView();
+      this._syncPhaseBanners();
+      this._mvRefreshPhaseBands();
+      this._loadCalendar();
+
+    } else if (action.type === 'phase_edit') {
+      await fetch(`/api/phases/${action.id}`, {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(action.data),
+      });
+      await this._loadPhases();
+      this._renderPhasesView();
+      this._syncPhaseBanners();
+      this._mvRefreshPhaseBands();
+      this._loadCalendar();
     }
-    this._loadCalendar();
-    const msg = this._getActiveEditorEl()?.querySelector('#ae-save-msg');
-    if (msg) { msg.textContent = 'Undone'; msg.className = 'save-msg show ok'; setTimeout(() => msg.classList.remove('show'), 1500); }
   },
 
 
@@ -2788,7 +2827,7 @@ const App = {
     if (!this._expandedDate) return;
     if (!confirm(`Delete entry for ${this._expandedDate}?`)) return;
     const dateStr = this._expandedDate;
-    this._pushUndo(dateStr, this._collectEditor());
+    this._pushUndo({ type:'entry', date:dateStr, data:this._collectEditor() });
     await fetch(`/api/entry/${dateStr}`,{method:'DELETE'});
     this.collapseCard(dateStr);
     const card = document.querySelector(`.feed-card[data-date="${dateStr}"]`);
@@ -2806,7 +2845,7 @@ const App = {
     if (!this._expandedDate) return;
     document.getElementById('ae-menu')?.classList.remove('open');
     const dateStr = this._expandedDate;
-    this._pushUndo(dateStr, this._collectEditor());
+    this._pushUndo({ type:'entry', date:dateStr, data:this._collectEditor() });
     await fetch(`/api/entry/${dateStr}`, {
       method: 'PUT', headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({ log: null, breakfast: null, lunch: null, dinner: null,
@@ -3337,6 +3376,11 @@ const App = {
 
   _phAutoSave(phaseId) {
     const key = `_phSaveTmr_${phaseId}`;
+    const beforeKey = `_phUndoSnap_${phaseId}`;
+    if (!this[beforeKey]) {
+      const cur = this._phases.find(p => p.id === phaseId);
+      if (cur) this[beforeKey] = { name:cur.name, start_date:cur.start_date, end_date:cur.end_date, color:cur.color };
+    }
     clearTimeout(this[key]);
     this[key] = setTimeout(async () => {
       const name  = document.getElementById(`ph-name-${phaseId}`)?.value?.trim();
@@ -3347,6 +3391,7 @@ const App = {
       const errEl = document.getElementById(`ph-err-msg-${phaseId}`);
       if (end && end <= start) { if (errEl) errEl.classList.add('show'); return; }
       if (errEl) errEl.classList.remove('show');
+      if (this[beforeKey]) { this._pushUndo({ type:'phase_edit', id:phaseId, data:this[beforeKey] }); delete this[beforeKey]; }
       await fetch(`/api/phases/${phaseId}`, { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name,start_date:start,end_date:end,color}) });
       const dn = document.getElementById(`ph-display-name-${phaseId}`); if (dn) dn.textContent = name;
       const dd = document.getElementById(`ph-display-dates-${phaseId}`); if (dd) dd.textContent = `${this._fmtPhaseDate(start)} – ${end?this._fmtPhaseDate(end):'ongoing'}`;
@@ -3357,6 +3402,8 @@ const App = {
   },
 
   async _phDelete(phaseId) {
+    const before = this._phases.find(p => p.id === phaseId);
+    if (before) this._pushUndo({ type:'phase_delete', data:{ name:before.name, start_date:before.start_date, end_date:before.end_date, color:before.color } });
     await fetch(`/api/phases/${phaseId}`, { method:'DELETE' });
     await this._loadPhases();
     this._renderPhasesView();
@@ -3417,7 +3464,9 @@ const App = {
     const color = document.querySelector('#ph-new-swatches .ph-swatch.sel')?.dataset?.color || this._PHASE_COLORS[0];
     if (!name || !start) { document.getElementById('ph-new-name')?.focus(); return; }
     if (end && end <= start) { document.getElementById('ph-new-err')?.classList.add('show'); return; }
-    await fetch('/api/phases', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name,start_date:start,end_date:end,color}) });
+    const res = await fetch('/api/phases', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name,start_date:start,end_date:end,color}) });
+    const json = await res.json();
+    if (json.id) this._pushUndo({ type:'phase_add', id:json.id });
     await this._loadPhases();
     this._renderPhasesView();
   },
