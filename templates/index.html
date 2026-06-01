@@ -1182,8 +1182,8 @@ const App = {
         if (this._expandedDate) this.collapseCard(this._expandedDate);
       }
       const emptyLog = e.target.matches('textarea[data-field="log"]') && e.target.value === '';
-      if ((!inField || emptyLog) && (e.key === 'ArrowLeft'  || e.key === 'ArrowUp'))   { e.preventDefault(); this._viewMode === 'month' && this._expandedDate ? (e.key === 'ArrowUp' ? this._mvNavTo(this._dateAdd(this._expandedDate, -7), 'up') : this._mvNavPrev()) : this.navPrev(); }
-      if ((!inField || emptyLog) && (e.key === 'ArrowRight' || e.key === 'ArrowDown')) { e.preventDefault(); this._viewMode === 'month' && this._expandedDate ? (e.key === 'ArrowDown' ? this._mvNavTo(this._dateAdd(this._expandedDate, 7), 'down') : this._mvNavNext()) : this.navNext(); }
+      if ((!inField || emptyLog) && (e.key === 'ArrowLeft'  || e.key === 'ArrowUp'))   { e.preventDefault(); (this._viewMode === 'month' || this._viewMode === 'year') && this._expandedDate ? (e.key === 'ArrowUp' ? this._mvNavTo(this._dateAdd(this._expandedDate, -7), 'up') : this._mvNavPrev()) : this.navPrev(); }
+      if ((!inField || emptyLog) && (e.key === 'ArrowRight' || e.key === 'ArrowDown')) { e.preventDefault(); (this._viewMode === 'month' || this._viewMode === 'year') && this._expandedDate ? (e.key === 'ArrowDown' ? this._mvNavTo(this._dateAdd(this._expandedDate, 7), 'down') : this._mvNavNext()) : this.navNext(); }
       if (!inField && (e.key === 'Enter' || e.key === 'Tab') && this._expandedDate) {
         e.preventDefault();
         const card = document.querySelector(`[data-date="${this._expandedDate}"]`);
@@ -2688,10 +2688,7 @@ const App = {
   },
 
   _yvClickDay(dateStr) {
-    const [y, m] = dateStr.split('-').map(Number);
-    this._monthViewYear  = y;
-    this._monthViewMonth = m;
-    this.setViewMode('month');
+    this._mvOpenDay(dateStr);
   },
 
   _mvInitSwipe() {
