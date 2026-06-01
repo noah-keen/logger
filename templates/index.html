@@ -543,7 +543,11 @@
     .feed-card.expanded .fc-compact { display: none; }
 
     /* ── Editor ───────────────────────────────────────────────────── */
-    .fc-editor { padding: 16px 20px 18px; }
+    @keyframes fc-editor-in {
+      from { opacity: 0; transform: translateY(-5px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .fc-editor { padding: 16px 20px 18px; animation: fc-editor-in 0.16s ease-out; }
     .fc-editor-header { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 20px; width: 100%; position: relative; }
     .fc-editor-meta { flex: 1; }
     .entry-menu { position: relative; margin-left: auto; flex-shrink: 0; }
@@ -2016,10 +2020,18 @@ const App = {
       if (!card) return;
     }
 
-    this._expandedDate = dateStr;
-    card.classList.add('expanded');
+    // Track which expansion is in flight so rapid clicks don't double-reveal
+    this._pendingExpand = dateStr;
 
-    const entry = await fetch(`/api/entry/${dateStr}`).then(r => r.json());
+    const [entry, nb] = await Promise.all([
+      fetch(`/api/entry/${dateStr}`).then(r => r.json()),
+      fetch(`/api/nearby?date=${dateStr}`).then(r => r.json()),
+    ]);
+
+    // Another card was clicked while fetching — bail silently
+    if (this._pendingExpand !== dateStr) return;
+    this._pendingExpand = null;
+
     const e = entry || {};
     this._edSexOn      = !!e.sex;
     this._edCalRating  = e.calories || null;
@@ -2029,13 +2041,17 @@ const App = {
     ed.className = 'fc-editor';
     ed.id = 'active-editor';
     ed.innerHTML = this._renderEditor(dateStr, e);
+
+    // Reveal card and editor together in the same frame — no blank flash
+    this._expandedDate = dateStr;
+    card.classList.add('expanded');
     card.appendChild(ed);
+
     this._renderEdSex();
     this._renderEdCalRating();
     this._renderEdAlcohol();
     this._attachAutosave();
 
-    const nb = await fetch(`/api/nearby?date=${dateStr}`).then(r => r.json());
     this._prevDate = nb.prev;
     this._nextDate = nb.next;
 
