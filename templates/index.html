@@ -2178,8 +2178,14 @@ const App = {
 
   _esc(s) { return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); },
 
+  _getActiveEditorEl() {
+    const drawer = document.getElementById('mv-drawer');
+    if (drawer?.classList.contains('open')) return drawer.querySelector('#active-editor');
+    return document.getElementById('active-editor');
+  },
+
   _edField(name) {
-    const ed = document.getElementById('active-editor');
+    const ed = this._getActiveEditorEl();
     return ed ? ed.querySelector(`[data-field="${name}"]`) : null;
   },
 
@@ -2194,7 +2200,7 @@ const App = {
   },
 
   async unlockEditor() {
-    const ed = document.getElementById('active-editor');
+    const ed = this._getActiveEditorEl();
     if (!ed || !this._expandedDate) return;
     const dateStr = this._expandedDate;
     const entry = await fetch(`/api/entry/${dateStr}`).then(r => r.json());
@@ -2211,7 +2217,7 @@ const App = {
   },
 
   async relockEditor() {
-    const ed = document.getElementById('active-editor');
+    const ed = this._getActiveEditorEl();
     if (!ed || !this._expandedDate) return;
     const dateStr = this._expandedDate;
     const entry = await fetch(`/api/entry/${dateStr}`).then(r => r.json());
@@ -2219,7 +2225,7 @@ const App = {
   },
 
   _scheduleAutosave() {
-    const msg = document.getElementById('ae-save-msg');
+    const msg = this._getActiveEditorEl()?.querySelector('#ae-save-msg');
     if (msg) { msg.textContent = 'Saving…'; msg.className = 'save-msg show'; }
     clearTimeout(this._autosaveTmr);
     this._autosaveTmr = setTimeout(() => this.saveExpanded(), 800);
@@ -2236,7 +2242,7 @@ const App = {
   },
 
   _attachAutosave() {
-    const ed = document.getElementById('active-editor');
+    const ed = this._getActiveEditorEl();
     if (!ed) return;
     ed.querySelectorAll('textarea, input').forEach(el => {
       el.addEventListener('input', () => this._scheduleAutosave());
@@ -2294,7 +2300,7 @@ const App = {
     if (!this._expandedDate) return;
     clearTimeout(this._autosaveTmr);
     const dateStr = this._expandedDate;
-    const msg = document.getElementById('ae-save-msg');
+    const msg = this._getActiveEditorEl()?.querySelector('#ae-save-msg');
     if (msg) { msg.textContent = 'Saving…'; msg.className = 'save-msg show'; }
     try {
       const data = this._collectEditor();
@@ -2313,6 +2319,19 @@ const App = {
           });
           compact.replaceWith(tmp.firstElementChild);
         }
+      }
+      const mvCell = document.querySelector(`.mv-cell[data-mv-date="${dateStr}"]`);
+      if (mvCell) this._mvApplyCellData(mvCell, { log: data.log, preview: data.log, ...data });
+      const yvCell = document.querySelector(`.yv-day[data-yv-date="${dateStr}"]`);
+      if (yvCell && dateStr !== this.today()) {
+        const hasLog  = !!(data.log && data.log.trim());
+        const hasData = !!(data.wellness || data.breakfast || data.lunch || data.dinner ||
+                           data.weight != null || data.calories || data.workout ||
+                           data.sex === true || (data.alcohol && data.alcohol !== '0'));
+        if (hasLog)       yvCell.className = 'yv-day yv-day--has-log';
+        else if (hasData) yvCell.className = 'yv-day yv-day--has-data';
+        else              yvCell.className = 'yv-day yv-day--no-entry';
+        this._yvRefreshPhases();
       }
       if (msg) { msg.textContent = 'Saved ✓'; msg.className = 'save-msg show ok'; setTimeout(() => msg.classList.remove('show'), 2000); }
       this._loadCalendar();
@@ -2784,7 +2803,7 @@ const App = {
   },
 
   _mvApplyCellData(cell,e) {
-    cell.classList.remove('mv-cell--has-entry','mv-cell--data-only');
+    cell.classList.remove('mv-cell--has-entry','mv-cell--data-only','mv-cell--no-entry');
     cell.querySelector('.mv-cell-preview,.mv-cell-indicators')?.remove();
     const hasLog=!!(e.log&&e.log.trim())||!!(e.preview&&e.preview.trim());
     const logText=(e.log||e.preview||'').trim();
@@ -2793,6 +2812,7 @@ const App = {
     if(!numEl) return;
     if(hasLog){cell.classList.add('mv-cell--has-entry');const p=document.createElement('div');p.className='mv-cell-preview';p.textContent=logText;numEl.insertAdjacentElement('afterend',p);}
     else if(hasData){cell.classList.add('mv-cell--data-only');const inds=document.createElement('div');inds.className='mv-cell-indicators';inds.innerHTML=this._mvMakeIndicators(e);numEl.insertAdjacentElement('afterend',inds);}
+    else{cell.classList.add('mv-cell--no-entry');}
   },
 
   // ── Phases view ───────────────────────────────────────────────────
