@@ -1363,6 +1363,63 @@
           </label>
         </div>
 
+        <div class="stg-section" id="stg-fields">
+          <div class="stg-section-title">Fields</div>
+          <div class="intg-sub-label" style="margin-top:4px">Journal</div>
+          <label class="stg-row">
+            <span class="stg-row-label">Log</span>
+            <span class="stg-row-desc">Free-text daily journal entry</span>
+            <button class="stg-toggle" id="stg-fld-log" onclick="App._stgToggleField('log')"></button>
+          </label>
+          <div class="intg-sub-label">Diet</div>
+          <label class="stg-row">
+            <span class="stg-row-label">Breakfast</span>
+            <span class="stg-row-desc"></span>
+            <button class="stg-toggle" id="stg-fld-breakfast" onclick="App._stgToggleField('breakfast')"></button>
+          </label>
+          <label class="stg-row">
+            <span class="stg-row-label">Lunch</span>
+            <span class="stg-row-desc"></span>
+            <button class="stg-toggle" id="stg-fld-lunch" onclick="App._stgToggleField('lunch')"></button>
+          </label>
+          <label class="stg-row">
+            <span class="stg-row-label">Dinner</span>
+            <span class="stg-row-desc"></span>
+            <button class="stg-toggle" id="stg-fld-dinner" onclick="App._stgToggleField('dinner')"></button>
+          </label>
+          <label class="stg-row">
+            <span class="stg-row-label">Alcohol</span>
+            <span class="stg-row-desc">Number of drinks</span>
+            <button class="stg-toggle" id="stg-fld-alcohol" onclick="App._stgToggleField('alcohol')"></button>
+          </label>
+          <label class="stg-row">
+            <span class="stg-row-label">Calories</span>
+            <span class="stg-row-desc">Good / Meh / Bad rating</span>
+            <button class="stg-toggle" id="stg-fld-calories" onclick="App._stgToggleField('calories')"></button>
+          </label>
+          <div class="intg-sub-label">Health</div>
+          <label class="stg-row">
+            <span class="stg-row-label">Weight</span>
+            <span class="stg-row-desc"></span>
+            <button class="stg-toggle" id="stg-fld-weight" onclick="App._stgToggleField('weight')"></button>
+          </label>
+          <label class="stg-row">
+            <span class="stg-row-label">Workout</span>
+            <span class="stg-row-desc">Activity / steps</span>
+            <button class="stg-toggle" id="stg-fld-workout" onclick="App._stgToggleField('workout')"></button>
+          </label>
+          <label class="stg-row">
+            <span class="stg-row-label">Ailments</span>
+            <span class="stg-row-desc">Wellness notes</span>
+            <button class="stg-toggle" id="stg-fld-wellness" onclick="App._stgToggleField('wellness')"></button>
+          </label>
+          <label class="stg-row">
+            <span class="stg-row-label">Sex</span>
+            <span class="stg-row-desc"></span>
+            <button class="stg-toggle" id="stg-fld-sex" onclick="App._stgToggleField('sex')"></button>
+          </label>
+        </div>
+
         <div class="stg-section" id="stg-integrations">
           <div class="stg-section-title">Integrations</div>
           <div class="intg-drop-zone" id="intg-drop-zone">
@@ -2473,30 +2530,40 @@ const App = {
         </div>
       </div>
       <div class="fc-editor-body">
-      <div class="section">
+      ${this._fieldVis('log') ? `<div class="section">
         <textarea class="ae-log" data-field="log" placeholder="${this._logPlaceholder(dateStr)}">${this._esc(e.log)}</textarea>
-      </div>
-      <div class="section">
+      </div>` : ''}
+      ${(() => {
+        const fB=this._fieldVis('breakfast'), fL=this._fieldVis('lunch'), fD=this._fieldVis('dinner');
+        const fA=this._fieldVis('alcohol'), fC=this._fieldVis('calories');
+        if (!fB && !fL && !fD && !fA && !fC) return '';
+        return `<div class="section">
         <div class="sec-label">Diet</div>
-        <div class="food-grid">
-          <div class="fld"><div class="fld-label">Breakfast</div><textarea data-field="breakfast">${this._esc(e.breakfast)}</textarea></div>
-          <div class="fld"><div class="fld-label">Lunch</div><textarea data-field="lunch">${this._esc(e.lunch)}</textarea></div>
-          <div class="fld"><div class="fld-label">Dinner</div><textarea data-field="dinner">${this._esc(e.dinner)}</textarea></div>
-        </div>
-        <div class="diet-bottom">
-          <div class="fld"><div class="fld-label">Number of Alcoholic Drinks</div><div class="drink-btns">${[0,1,2,3,4,5,6,7,8,9].map(n=>`<button class="drink-btn" id="ae-d-${n}" onclick="App.setEdAlcohol('${n}')">${n}</button>`).join('')}<button class="drink-btn" id="ae-d-10p" onclick="App.setEdAlcohol('10+')">10+</button></div></div>
-          <div class="fld"><div class="fld-label">Calories</div><div class="drink-btns"><button class="drink-btn" id="ae-c-good" onclick="App.setEdCalRating('Good')">Good</button><button class="drink-btn" id="ae-c-meh" onclick="App.setEdCalRating('Meh')">Meh</button><button class="drink-btn" id="ae-c-bad" onclick="App.setEdCalRating('Bad')">Bad</button></div></div>
-        </div>
-      </div>
-      <div class="section">
+        ${(fB||fL||fD) ? `<div class="food-grid">
+          ${fB ? `<div class="fld"><div class="fld-label">Breakfast</div><textarea data-field="breakfast">${this._esc(e.breakfast)}</textarea></div>` : ''}
+          ${fL ? `<div class="fld"><div class="fld-label">Lunch</div><textarea data-field="lunch">${this._esc(e.lunch)}</textarea></div>` : ''}
+          ${fD ? `<div class="fld"><div class="fld-label">Dinner</div><textarea data-field="dinner">${this._esc(e.dinner)}</textarea></div>` : ''}
+        </div>` : ''}
+        ${(fA||fC) ? `<div class="diet-bottom">
+          ${fA ? `<div class="fld"><div class="fld-label">Number of Alcoholic Drinks</div><div class="drink-btns">${[0,1,2,3,4,5,6,7,8,9].map(n=>`<button class="drink-btn" id="ae-d-${n}" onclick="App.setEdAlcohol('${n}')">${n}</button>`).join('')}<button class="drink-btn" id="ae-d-10p" onclick="App.setEdAlcohol('10+')">10+</button></div></div>` : ''}
+          ${fC ? `<div class="fld"><div class="fld-label">Calories</div><div class="drink-btns"><button class="drink-btn" id="ae-c-good" onclick="App.setEdCalRating('Good')">Good</button><button class="drink-btn" id="ae-c-meh" onclick="App.setEdCalRating('Meh')">Meh</button><button class="drink-btn" id="ae-c-bad" onclick="App.setEdCalRating('Bad')">Bad</button></div></div>` : ''}
+        </div>` : ''}
+      </div>`;
+      })()}
+      ${(() => {
+        const fW=this._fieldVis('weight'), fWo=this._fieldVis('workout');
+        const fWe=this._fieldVis('wellness'), fS=this._fieldVis('sex');
+        if (!fW && !fWo && !fWe && !fS) return '';
+        return `<div class="section">
         <div class="sec-label">Health</div>
         <div class="health-row">
-          <div class="fld"><div class="fld-label">Weight</div><input type="number" class="text-input" data-field="weight" step="0.1" value="${e.weight||''}"></div>
-          <div class="fld"><div class="fld-label">Workout / Steps</div><input type="text" class="text-input" data-field="workout" value="${this._esc(e.workout)}"></div>
-          <div class="fld"><div class="fld-label">Ailments</div><input type="text" class="text-input" data-field="wellness" value="${this._esc(e.wellness)}"></div>
-          <div class="fld sex-wrap"><div class="fld-label">Sex</div><button class="sex-toggle" id="ae-sex-btn" onclick="App.toggleEdSex()"><span class="sex-check"></span></button></div>
+          ${fW  ? `<div class="fld"><div class="fld-label">Weight</div><input type="number" class="text-input" data-field="weight" step="0.1" value="${e.weight||''}"></div>` : ''}
+          ${fWo ? `<div class="fld"><div class="fld-label">Workout / Steps</div><input type="text" class="text-input" data-field="workout" value="${this._esc(e.workout)}"></div>` : ''}
+          ${fWe ? `<div class="fld"><div class="fld-label">Ailments</div><input type="text" class="text-input" data-field="wellness" value="${this._esc(e.wellness)}"></div>` : ''}
+          ${fS  ? `<div class="fld sex-wrap"><div class="fld-label">Sex</div><button class="sex-toggle" id="ae-sex-btn" onclick="App.toggleEdSex()"><span class="sex-check"></span></button></div>` : ''}
         </div>
-      </div>
+      </div>`;
+      })()}
       <div class="action-bar">
         <span class="save-msg" id="ae-save-msg"></span>
       </div>
@@ -3715,6 +3782,7 @@ const App = {
     const btn = document.getElementById('stg-show-empty');
     if (btn) btn.classList.toggle('on', this._showEmptyDays);
     this._stgSyncWeekStart();
+    this._stgSyncFields();
     // Wire up drop zone once (flag lives on the element)
     const zone = document.getElementById('intg-drop-zone');
     if (zone && !zone._intgListeners) {
@@ -3744,6 +3812,29 @@ const App = {
     if (cb) cb.checked = this._showEmptyDays;
     const btn = document.getElementById('stg-show-empty');
     if (btn) btn.classList.toggle('on', this._showEmptyDays);
+  },
+
+  _fieldPrefs() {
+    try { return JSON.parse(localStorage.getItem('fieldPrefs') || '{}'); } catch { return {}; }
+  },
+
+  _fieldVis(key) {
+    return this._fieldPrefs()[key] !== false;
+  },
+
+  _stgToggleField(key) {
+    const prefs = this._fieldPrefs();
+    prefs[key] = !this._fieldVis(key);
+    localStorage.setItem('fieldPrefs', JSON.stringify(prefs));
+    const btn = document.getElementById(`stg-fld-${key}`);
+    if (btn) btn.classList.toggle('on', prefs[key]);
+  },
+
+  _stgSyncFields() {
+    ['log','breakfast','lunch','dinner','alcohol','calories','weight','workout','wellness','sex'].forEach(k => {
+      const btn = document.getElementById(`stg-fld-${k}`);
+      if (btn) btn.classList.toggle('on', this._fieldVis(k));
+    });
   },
 
   _stgSetWeekStart(day) {
