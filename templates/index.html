@@ -2272,7 +2272,10 @@ const App = {
   _makeCard(e) {
     const card = document.createElement('div');
     const isEmpty = this._entryIsEmpty(e);
-    card.className = 'feed-card ' + (e.preview || e.date === this.today() ? 'feed-card--filled' : 'feed-card--empty');
+    const _logHidden = !this._fieldVis('log');
+    const _hasOther = !!(e.wellness || e.breakfast || e.lunch || e.dinner ||
+                         e.weight != null || e.calories || e.workout || e.sex === 1 || e.alcohol);
+    card.className = 'feed-card ' + ((_logHidden ? _hasOther : !!e.preview) || e.date === this.today() ? 'feed-card--filled' : 'feed-card--empty');
     if (isEmpty) card.dataset.empty = 'true';
     card.dataset.date = e.date;
     card.innerHTML = this._renderCompact(e);
@@ -2386,9 +2389,26 @@ const App = {
                  : e.wellness === 'Bad'  ? 'd-bad' : 'd-none';
     const hasData = !e.preview && (e.wellness || e.breakfast || e.lunch || e.dinner ||
                     e.weight != null || e.calories || e.workout || e.sex === 1 || e.alcohol);
-    const preview = e.preview
-      ? `<div class="fc-preview">${this._searchQuery ? this.highlight(e.preview, this._searchQuery) : this._esc(e.preview)}</div>`
-      : `<div class="fc-no-entry">${hasData ? 'No entry written, but diet and health data exists' : 'No entry written'}</div>`;
+    const logHidden = !this._fieldVis('log');
+    let preview;
+    if (!logHidden && e.preview) {
+      preview = `<div class="fc-preview">${this._searchQuery ? this.highlight(e.preview, this._searchQuery) : this._esc(e.preview)}</div>`;
+    } else if (logHidden) {
+      const parts = [];
+      if (this._fieldVis('breakfast') && e.breakfast) parts.push(e.breakfast);
+      if (this._fieldVis('lunch')     && e.lunch)     parts.push(e.lunch);
+      if (this._fieldVis('dinner')    && e.dinner)    parts.push(e.dinner);
+      if (this._fieldVis('alcohol')   && e.alcohol && e.alcohol !== '0') parts.push(`${e.alcohol} drink${e.alcohol === '1' ? '' : 's'}`);
+      if (this._fieldVis('calories')  && e.calories)  parts.push(`${e.calories} calories`);
+      if (this._fieldVis('weight')    && e.weight != null) parts.push(`${e.weight} lbs`);
+      if (this._fieldVis('workout')   && e.workout)   parts.push(e.workout);
+      if (this._fieldVis('wellness')  && e.wellness)  parts.push(e.wellness);
+      preview = parts.length
+        ? `<div class="fc-preview">${this._esc(parts.join(' · '))}</div>`
+        : `<div class="fc-no-entry">No entry written</div>`;
+    } else {
+      preview = `<div class="fc-no-entry">${hasData ? 'No entry written, but diet and health data exists' : 'No entry written'}</div>`;
+    }
     const dateLabel = isToday ? `Today is ${fmt.mini} 😊` : fmt.mini;
 
     return `
