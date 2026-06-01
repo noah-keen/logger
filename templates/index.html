@@ -954,68 +954,138 @@
     .stg-toggle.on::after { transform: translateX(18px); }
 
     /* ── Imported events (day card) ──────────────────────────────── */
-    .section--events {
-      border-left: 3px solid var(--accent);
-      padding-left: 12px;
-      margin-left: 2px;
+    /* ── Events pill on the day card header ─────────────────────── */
+    .events-pill-wrap { position: relative; flex-shrink: 0; }
+    .events-pill {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-family: 'Raleway', sans-serif;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      background: var(--accent-bg);
+      border: 1.5px solid rgba(62,107,53,0.30);
+      border-radius: 20px;
+      padding: 4px 10px 4px 8px;
+      color: var(--accent-dim);
+      cursor: default;
+      user-select: none;
+      transition: background 0.14s, border-color 0.14s, color 0.14s;
+      white-space: nowrap;
     }
-    .sec-label--events {
+    .events-pill-wrap:hover .events-pill {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .events-pill-icon { font-size: 12px; line-height: 1; }
+
+    /* Popover that drops from the pill on hover */
+    .events-popover {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 5px);
+      width: 270px;
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 0 6px 28px rgba(0,0,0,0.11), 0 1px 4px rgba(0,0,0,0.06);
+      z-index: 200;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(-5px);
+      transition: opacity 0.14s, transform 0.14s;
+      overflow: hidden;
+    }
+    .events-pill-wrap:hover .events-popover {
+      opacity: 1;
+      pointer-events: all;
+      transform: translateY(0);
+    }
+    .events-popover-hd {
       display: flex;
       align-items: center;
       gap: 7px;
-      margin-bottom: 8px;
+      padding: 9px 14px;
+      background: var(--accent-bg);
+      border-bottom: 1px solid var(--border);
     }
-    .sec-source-tag {
+    .events-popover-title {
       font-family: 'Raleway', sans-serif;
       font-size: 9px;
-      letter-spacing: 0.08em;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent-dim);
+    }
+    .events-popover-body {
+      padding: 5px 0 6px;
+      max-height: 320px;
+      overflow-y: auto;
+    }
+    .events-popover-body::-webkit-scrollbar { width: 4px; }
+    .events-popover-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+    .ev-cal-label {
+      font-family: 'Raleway', sans-serif;
+      font-size: 8px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
       text-transform: uppercase;
       color: var(--muted);
-      background: var(--bg2);
-      border: 1px solid var(--border);
-      border-radius: 3px;
-      padding: 1px 5px;
+      padding: 8px 14px 4px;
+      border-top: 1px solid var(--border);
+      margin-top: 2px;
     }
-    .events-list { display: flex; flex-direction: column; gap: 5px; }
-    .event-item {
+    .ev-cal-label:first-child { border-top: none; margin-top: 0; padding-top: 6px; }
+    .ev-row {
       display: flex;
-      align-items: baseline;
-      gap: 8px;
-      font-family: 'Lora', serif;
-      font-size: 13px;
-      line-height: 1.4;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 5px 14px;
+      transition: background 0.08s;
     }
-    .event-time {
+    .ev-row:hover { background: var(--bg); }
+    .ev-row-time {
       font-family: 'Raleway', sans-serif;
       font-size: 11px;
       color: var(--muted);
-      width: 68px;
+      width: 58px;
       flex-shrink: 0;
       font-variant-numeric: tabular-nums;
-      letter-spacing: 0.02em;
+      padding-top: 2px;
+      white-space: nowrap;
     }
-    .event-time--allday {
-      font-style: italic;
-      opacity: 0.7;
+    .ev-row-allday { font-style: italic; }
+    .ev-row-info { flex: 1; min-width: 0; }
+    .ev-row-title {
+      font-family: 'Lora', serif;
+      font-size: 13px;
+      color: var(--text);
+      line-height: 1.3;
     }
-    .event-title { flex: 1; color: var(--text); }
-    .event-loc {
+    .ev-row-loc {
       font-family: 'Raleway', sans-serif;
       font-size: 11px;
       color: var(--muted);
-      white-space: nowrap;
+      margin-top: 1px;
       overflow: hidden;
       text-overflow: ellipsis;
-      max-width: 140px;
+      white-space: nowrap;
     }
 
-    /* ── Integrations view ───────────────────────────────────────── */
-    #integrations-view { display: none; flex-direction: column; height: 100%; overflow: hidden; padding-top: 58px; }
-    #integrations-body { flex: 1; overflow-y: auto; padding: 28px 32px 40px; max-width: 640px; width: 100%; margin: 0 auto; align-self: center; box-sizing: border-box; }
-    #integrations-body::-webkit-scrollbar { width: 5px; }
-    #integrations-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    /* ── Integrations (inside Settings) ─────────────────────────── */
+    .intg-sub-label {
+      font-family: 'Raleway', sans-serif;
+      font-size: 9px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 22px 0 8px;
+    }
     .intg-section { margin-bottom: 32px; }
-    .intg-section-title { font-family: 'Raleway', sans-serif; font-size: 10px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+    .intg-section-title { display: none; }
     .intg-drop-zone {
       border: 2px dashed var(--border);
       border-radius: 10px;
@@ -1112,7 +1182,6 @@
       </div>
       <div id="right-bubbles">
         <button class="vt-btn" id="vt-phases" onclick="App.setViewMode('phases')">Phases</button>
-        <button class="vt-btn" id="vt-integrations" onclick="App.setViewMode('integrations')">Integrations</button>
         <button class="vt-btn" id="vt-settings" onclick="App.setViewMode('settings')">Settings</button>
         <button id="search-btn" onclick="App._openSearch(event)">⌕</button>
         <input type="text" id="search-input" placeholder="Search…"
@@ -1142,36 +1211,7 @@
       <div id="ph-list"></div>
     </div>
 
-    <!-- Integrations view -->
-    <div id="integrations-view">
-      <div class="ph-view-header">
-        <button class="ph-back-btn" onclick="App.setViewMode('timeline')">← Back</button>
-        <span class="ph-view-title">Integrations</span>
-        <span style="width:88px"></span>
-      </div>
-      <div id="integrations-body">
-        <div class="intg-section">
-          <div class="intg-section-title">Import File</div>
-          <div class="intg-drop-zone" id="intg-drop-zone">
-            <input type="file" id="intg-file-input" accept=".ics" style="display:none" onchange="App._intgHandleFileInput(this)">
-            <div class="intg-drop-icon">📅</div>
-            <div class="intg-drop-text">Drop a file here or click to browse</div>
-            <div class="intg-drop-sub">Supported: .ics (Apple Calendar, Outlook, Google Calendar)</div>
-          </div>
-          <div class="intg-status" id="intg-import-status"></div>
-        </div>
-        <div class="intg-section">
-          <div class="intg-section-title">Past Imports</div>
-          <div id="intg-log-list"></div>
-        </div>
-        <div class="intg-section">
-          <div class="intg-section-title">Visibility</div>
-          <div id="intg-sources-list"></div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Settings view -->
+    <!-- Settings view (contains Display + Integrations) -->
     <div id="settings-view">
       <div class="ph-view-header">
         <button class="ph-back-btn" onclick="App.setViewMode('timeline')">← Back</button>
@@ -1179,6 +1219,7 @@
         <span style="width:88px"></span>
       </div>
       <div id="settings-body">
+
         <div class="stg-section">
           <div class="stg-section-title">Display</div>
           <label class="stg-row">
@@ -1202,6 +1243,24 @@
             </div>
           </label>
         </div>
+
+        <div class="stg-section" id="stg-integrations">
+          <div class="stg-section-title">Integrations</div>
+          <div class="intg-drop-zone" id="intg-drop-zone">
+            <input type="file" id="intg-file-input" accept=".ics" style="display:none" onchange="App._intgHandleFileInput(this)">
+            <div class="intg-drop-icon">📅</div>
+            <div class="intg-drop-text">Drop a file here or click to browse</div>
+            <div class="intg-drop-sub">Supported: .ics (Apple Calendar, Outlook, Google Calendar)</div>
+          </div>
+          <div class="intg-status" id="intg-import-status"></div>
+
+          <div class="intg-sub-label">Past Imports</div>
+          <div id="intg-log-list"></div>
+
+          <div class="intg-sub-label">Visibility</div>
+          <div id="intg-sources-list"></div>
+        </div>
+
       </div>
     </div>
 
@@ -2251,11 +2310,14 @@ const App = {
         ? `<div class="fc-preview" style="margin-bottom:0">${this._esc(e.log)}</div>`
         : `<div class="fc-no-entry">${hasData ? 'No entry written, but diet and health data exists' : 'No entry written'}</div>`;
       return `
-        <div class="entry-date">
-          ${monthView ? fmt.mvFull : fmt.mini}
-          <button class="btn-unlock" title="Unlock to edit">${LOCK_CLOSED}</button>
+        <div class="fc-editor-header">
+          <div class="entry-date">
+            ${monthView ? fmt.mvFull : fmt.mini}
+            <button class="btn-unlock" title="Unlock to edit">${LOCK_CLOSED}</button>
+          </div>
+          ${this._renderEventsPill(events)}
         </div>
-        <div class="fc-editor-body">${this._renderEvents(events)}${body}</div>`;
+        <div class="fc-editor-body">${body}</div>`;
     }
 
     return this._renderEditorForm(dateStr, e, monthView, events);
@@ -2270,6 +2332,7 @@ const App = {
     return `
       <div class="fc-editor-header">
         <div class="entry-date${isToday ? ' entry-date-today' : ''}">${dateLabel}${wasLocked ? `<span class="btn-lock-icon btn-relock" title="Re-lock entry">${LOCK_OPEN}</span>` : ''}</div>
+        ${this._renderEventsPill(events)}
         <div class="entry-menu">
           <button class="entry-menu-btn" onclick="App.toggleEntryMenu(event)">⋯</button>
           <div class="entry-menu-dropdown" id="ae-menu">
@@ -2279,7 +2342,6 @@ const App = {
         </div>
       </div>
       <div class="fc-editor-body">
-      ${this._renderEvents(events)}
       <div class="section">
         <textarea class="ae-log" data-field="log" placeholder="${this._logPlaceholder(dateStr)}">${this._esc(e.log)}</textarea>
       </div>
@@ -2327,7 +2389,7 @@ const App = {
 
   _esc(s) { return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); },
 
-  // ── Imported events helpers ──────────────────────────────────────
+  // ── Imported events: pill + hover popover ───────────────────────
 
   _fmt12h(hhmm) {
     if (!hhmm) return '';
@@ -2337,59 +2399,82 @@ const App = {
     return m === 0 ? `${h12} ${suffix}` : `${h12}:${String(m).padStart(2,'0')} ${suffix}`;
   },
 
-  _renderEvents(events) {
+  // Returns an HTML string for the "📅 N events" pill + hover popover.
+  // Inserted into the fc-editor-header between the date label and the ⋯ menu.
+  _renderEventsPill(events) {
     if (!events || !events.length) return '';
+    const count = events.length;
+    const label = count === 1 ? '1 event' : `${count} events`;
+
+    // Group by calendar name (from metadata), fall back to source label
     const SOURCE_LABELS = { apple_calendar: 'Calendar' };
-
-    // Group by source
-    const bySource = {};
+    const byCal = {};
     for (const ev of events) {
-      (bySource[ev.source] = bySource[ev.source] || []).push(ev);
+      const key = (ev.metadata?.calendar) || SOURCE_LABELS[ev.source] || ev.source;
+      (byCal[key] = byCal[key] || []).push(ev);
     }
 
-    let html = '';
-    for (const [source, evs] of Object.entries(bySource)) {
-      const label = SOURCE_LABELS[source] || source;
-      const calName = evs[0]?.metadata?.calendar || '';
-      const tag = calName ? `<span class="sec-source-tag">${this._esc(calName)}</span>` : '';
-
-      const items = evs.map(ev => {
-        const timeHtml = ev.start_time
-          ? `<span class="event-time">${this._fmt12h(ev.start_time)}</span>`
-          : `<span class="event-time event-time--allday">All day</span>`;
+    const cals = Object.keys(byCal);
+    let rows = '';
+    for (const cal of cals) {
+      const evs = byCal[cal];
+      if (cals.length > 1) {
+        rows += `<div class="ev-cal-label">${this._esc(cal)}</div>`;
+      }
+      for (const ev of evs) {
+        const timeStr  = ev.start_time ? this._fmt12h(ev.start_time) : 'All day';
+        const timeClass = ev.start_time ? 'ev-row-time' : 'ev-row-time ev-row-allday';
         const loc = ev.metadata?.location
-          ? `<span class="event-loc">· ${this._esc(ev.metadata.location)}</span>`
-          : '';
-        return `<div class="event-item">${timeHtml}<span class="event-title">${this._esc(ev.title||'')}</span>${loc}</div>`;
-      }).join('');
-
-      html += `
-        <div class="section section--events">
-          <div class="sec-label sec-label--events">📅 ${label}${tag}</div>
-          <div class="events-list">${items}</div>
+          ? `<div class="ev-row-loc">📍 ${this._esc(ev.metadata.location)}</div>` : '';
+        rows += `<div class="ev-row">
+          <div class="${timeClass}">${timeStr}</div>
+          <div class="ev-row-info">
+            <div class="ev-row-title">${this._esc(ev.title || '')}</div>
+            ${loc}
+          </div>
         </div>`;
+      }
     }
-    return html;
+
+    return `<div class="events-pill-wrap">
+      <div class="events-pill">
+        <span class="events-pill-icon">📅</span>
+        <span>${label}</span>
+      </div>
+      <div class="events-popover">
+        <div class="events-popover-hd">
+          <span class="events-popover-title">Calendar Events</span>
+        </div>
+        <div class="events-popover-body">${rows}</div>
+      </div>
+    </div>`;
   },
 
-  // ── Integrations view ────────────────────────────────────────────
-
-  async _enterIntegrationsView() {
-    await this._intgRefresh();
-    const zone = document.getElementById('intg-drop-zone');
-    if (zone && !zone._intgListeners) {
-      zone._intgListeners = true;
-      zone.addEventListener('click', () => document.getElementById('intg-file-input').click());
-      zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag-over'); });
-      zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
-      zone.addEventListener('drop', e => {
-        e.preventDefault();
-        zone.classList.remove('drag-over');
-        const file = e.dataTransfer.files[0];
-        if (file) this._intgImportFile(file);
-      });
+  // Live-swap just the pill on the currently-expanded card (no full re-render).
+  async _refreshEventsPill() {
+    if (!this._expandedDate) return;
+    const ed = this._getActiveEditorEl();
+    if (!ed) return;
+    const evtData = await fetch(`/api/events/${this._expandedDate}`)
+      .then(r => r.json()).catch(() => ({events:[]}));
+    const events = evtData.events || [];
+    // Remove existing pill (if any)
+    ed.querySelector('.events-pill-wrap')?.remove();
+    if (!events.length) return;
+    const pillHtml = this._renderEventsPill(events);
+    // Re-insert: unlocked → before .entry-menu in the header; locked → top of body
+    const header = ed.querySelector('.fc-editor-header');
+    if (header) {
+      const menu = header.querySelector('.entry-menu');
+      menu
+        ? menu.insertAdjacentHTML('beforebegin', pillHtml)
+        : header.insertAdjacentHTML('beforeend', pillHtml);
+    } else {
+      ed.querySelector('.fc-editor-body')?.insertAdjacentHTML('afterbegin', pillHtml);
     }
   },
+
+  // ── Integrations (Settings sub-section) ─────────────────────────
 
   async _intgRefresh() {
     const [log, sources] = await Promise.all([
@@ -2410,8 +2495,9 @@ const App = {
     const SOURCE_LABELS = { apple_calendar: 'Calendar (.ics)' };
     el.innerHTML = log.map(row => {
       const label = SOURCE_LABELS[row.source] || row.source;
-      const d = new Date(row.imported_at);
-      const when = isNaN(d) ? row.imported_at : d.toLocaleDateString('en-US', {month:'short',day:'numeric',year:'numeric'});
+      const d     = new Date(row.imported_at);
+      const when  = isNaN(d) ? row.imported_at
+        : d.toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'});
       return `<div class="intg-log-row">
         <span class="intg-log-name" title="${this._esc(row.filename||'')}">📅 ${this._esc(row.filename || label)}</span>
         <span class="intg-log-meta">${row.record_count} events · ${when}</span>
@@ -2466,8 +2552,10 @@ const App = {
           status.textContent = `✓ Imported ${data.count} events from "${data.filename}"`;
         }
         await this._intgRefresh();
+        // Refresh pill on open card in case today or the expanded date got new events
+        await this._refreshEventsPill();
       }
-    } catch (err) {
+    } catch {
       if (status) { status.className = 'intg-status err'; status.textContent = 'Import failed — check the file and try again.'; }
     }
   },
@@ -2476,43 +2564,15 @@ const App = {
     if (!confirm('Remove this import and all its events from your log?')) return;
     await fetch(`/api/import/${importId}`, { method: 'DELETE' });
     await this._intgRefresh();
-    // If a card is currently expanded, refresh its events section
-    if (this._expandedDate) {
-      const evtData = await fetch(`/api/events/${this._expandedDate}`).then(r => r.json()).catch(() => ({events:[]}));
-      const events  = evtData.events || [];
-      const ed = this._getActiveEditorEl();
-      if (ed) {
-        const existing = ed.querySelector('.section--events');
-        if (existing) existing.remove();
-        const evHtml = this._renderEvents(events);
-        if (evHtml) {
-          const body = ed.querySelector('.fc-editor-body');
-          if (body) body.insertAdjacentHTML('afterbegin', evHtml);
-        }
-      }
-    }
+    await this._refreshEventsPill();
   },
 
   async _intgToggleSource(source, btn) {
     const res  = await fetch(`/api/sources/${source}/toggle`, { method: 'POST' });
     const data = await res.json();
-    const on   = data.visible !== 0;
-    btn.classList.toggle('on', on);
-    btn.title = on ? 'Hide on day cards' : 'Show on day cards';
-    // Refresh events on any currently-expanded card
-    if (this._expandedDate) {
-      const evtData = await fetch(`/api/events/${this._expandedDate}`).then(r => r.json()).catch(() => ({events:[]}));
-      const events  = evtData.events || [];
-      const ed = this._getActiveEditorEl();
-      if (ed) {
-        ed.querySelectorAll('.section--events').forEach(s => s.remove());
-        const evHtml = this._renderEvents(events);
-        if (evHtml) {
-          const body = ed.querySelector('.fc-editor-body');
-          if (body) body.insertAdjacentHTML('afterbegin', evHtml);
-        }
-      }
-    }
+    btn.classList.toggle('on', data.visible !== 0);
+    btn.title = data.visible !== 0 ? 'Hide on day cards' : 'Show on day cards';
+    await this._refreshEventsPill();
   },
 
   _getActiveEditorEl() {
@@ -2794,15 +2854,13 @@ const App = {
     document.getElementById('feed-inner').style.display    = '';
     document.getElementById('month-view').style.display    = 'none';
     document.getElementById('year-view').style.display     = 'none';
-    document.getElementById('phases-view').style.display       = 'none';
-    document.getElementById('settings-view').style.display     = 'none';
-    document.getElementById('integrations-view').style.display = 'none';
+    document.getElementById('phases-view').style.display   = 'none';
+    document.getElementById('settings-view').style.display = 'none';
     document.getElementById('vt-timeline').classList.add('active');
     document.getElementById('vt-month').classList.remove('active');
     document.getElementById('vt-year').classList.remove('active');
     document.getElementById('vt-phases').classList.remove('active');
     document.getElementById('vt-settings').classList.remove('active');
-    document.getElementById('vt-integrations').classList.remove('active');
     document.getElementById('feed-area').classList.remove('phases-mode');
   },
 
@@ -2829,31 +2887,27 @@ const App = {
       if (this._expandedDate) this.collapseCard(this._expandedDate);
     }
     this._viewMode = mode;
-    const isTimeline     = mode === 'timeline';
-    const isMonth        = mode === 'month';
-    const isYear         = mode === 'year';
-    const isPhases       = mode === 'phases';
-    const isSettings     = mode === 'settings';
-    const isIntegrations = mode === 'integrations';
-    document.getElementById('feed-inner').style.display        = isTimeline ? '' : 'none';
-    document.getElementById('month-view').style.display        = isMonth ? 'flex' : 'none';
-    document.getElementById('year-view').style.display         = isYear ? 'flex' : 'none';
-    document.getElementById('phases-view').style.display       = isPhases ? 'flex' : 'none';
-    document.getElementById('settings-view').style.display     = isSettings ? 'flex' : 'none';
-    document.getElementById('integrations-view').style.display = isIntegrations ? 'flex' : 'none';
+    const isTimeline = mode === 'timeline';
+    const isMonth    = mode === 'month';
+    const isYear     = mode === 'year';
+    const isPhases   = mode === 'phases';
+    const isSettings = mode === 'settings';
+    document.getElementById('feed-inner').style.display    = isTimeline ? '' : 'none';
+    document.getElementById('month-view').style.display    = isMonth ? 'flex' : 'none';
+    document.getElementById('year-view').style.display     = isYear ? 'flex' : 'none';
+    document.getElementById('phases-view').style.display   = isPhases ? 'flex' : 'none';
+    document.getElementById('settings-view').style.display = isSettings ? 'flex' : 'none';
     document.getElementById('vt-timeline').classList.toggle('active', isTimeline);
     document.getElementById('vt-month').classList.toggle('active', isMonth);
     document.getElementById('vt-year').classList.toggle('active', isYear);
     document.getElementById('vt-phases').classList.toggle('active', isPhases);
     document.getElementById('vt-settings').classList.toggle('active', isSettings);
-    document.getElementById('vt-integrations').classList.toggle('active', isIntegrations);
-    document.getElementById('feed-area').classList.toggle('phases-mode', isPhases || isSettings || isIntegrations);
+    document.getElementById('feed-area').classList.toggle('phases-mode', isPhases || isSettings);
     if (isTimeline) await this._loadFeed((prev === 'month' || prev === 'year') ? this._mvReturnTarget : null);
     else if (isMonth) this._enterMonthView();
     else if (isYear) this._enterYearView();
     else if (isPhases) await this._enterPhasesView();
-    else if (isSettings) this._enterSettingsView();
-    else if (isIntegrations) await this._enterIntegrationsView();
+    else if (isSettings) await this._enterSettingsView();
   },
 
   // ── Month view ────────────────────────────────────────────────────
@@ -3370,10 +3424,25 @@ const App = {
   },
 
   // ── Settings view ─────────────────────────────────────────────────
-  _enterSettingsView() {
+  async _enterSettingsView() {
     const btn = document.getElementById('stg-show-empty');
     if (btn) btn.classList.toggle('on', this._showEmptyDays);
     this._stgSyncWeekStart();
+    // Wire up drop zone once (flag lives on the element)
+    const zone = document.getElementById('intg-drop-zone');
+    if (zone && !zone._intgListeners) {
+      zone._intgListeners = true;
+      zone.addEventListener('click', () => document.getElementById('intg-file-input').click());
+      zone.addEventListener('dragover',  e => { e.preventDefault(); zone.classList.add('drag-over'); });
+      zone.addEventListener('dragleave', ()  => zone.classList.remove('drag-over'));
+      zone.addEventListener('drop', e => {
+        e.preventDefault();
+        zone.classList.remove('drag-over');
+        const file = e.dataTransfer.files[0];
+        if (file) this._intgImportFile(file);
+      });
+    }
+    await this._intgRefresh();
   },
 
   _stgSyncWeekStart() {
