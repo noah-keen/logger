@@ -2456,6 +2456,7 @@ const App = {
     }
     if (prev === 'year') {
       this._mvReturnTarget = `${this._yearViewYear}-01-01`;
+      if (this._expandedDate) this._mvCloseDrawer(true);
     }
     if (mode === 'month') {
       const ym = this._activeYM ||
@@ -2713,8 +2714,9 @@ const App = {
     if (this._mvNavBusy) return;
     this._mvNavBusy = true;
     this._expandedDate = dateStr;
-    const oldPanel = document.getElementById('active-editor');
-    if (!oldPanel) return;
+    const drawer = document.getElementById('mv-drawer');
+    const oldPanel = drawer?.querySelector('#active-editor');
+    if (!oldPanel) { this._mvNavBusy = false; return; }
 
     const vertical = dir === 'up' || dir === 'down';
     const outX = vertical ? '0' : (dir === 'left' ? '-100%' : '100%');
@@ -2723,7 +2725,7 @@ const App = {
     const inY  = vertical ? (dir === 'up' ? '-100%' : '100%') : '0';
 
     const entry = await fetch(`/api/entry/${dateStr}`).then(r => r.json());
-    if (this._expandedDate !== dateStr) return;
+    if (this._expandedDate !== dateStr) { this._mvNavBusy = false; return; }
 
     const e = entry || {};
     this._edSexOn = !!e.sex; this._edCalRating = e.calories || null; this._edAlcohol = e.alcohol != null ? String(e.alcohol) : '0';
@@ -2732,14 +2734,13 @@ const App = {
     newPanel.className = 'fc-editor';
     newPanel.innerHTML = this._renderEditor(dateStr, e, true);
 
-    const drawer = oldPanel.parentElement;
     drawer.style.height = drawer.offsetHeight + 'px';
     oldPanel.style.cssText = `position:absolute;inset:0;overflow-y:auto;transform:translate(0,0);transition:none;`;
     newPanel.style.cssText = `position:absolute;inset:0;overflow-y:auto;transform:translate(${inX},${inY});transition:none;`;
     drawer.appendChild(newPanel);
 
     const newY = parseInt(dateStr.slice(0,4)), newM = parseInt(dateStr.slice(5,7));
-    if (newY !== this._monthViewYear || newM !== this._monthViewMonth) { this._monthViewYear = newY; this._monthViewMonth = newM; this._renderMonthView(); }
+    if (this._viewMode === 'month' && (newY !== this._monthViewYear || newM !== this._monthViewMonth)) { this._monthViewYear = newY; this._monthViewMonth = newM; this._renderMonthView(); }
 
     requestAnimationFrame(() => requestAnimationFrame(() => {
       const t = 'transform 0.22s ease';
@@ -2760,7 +2761,7 @@ const App = {
     if(this._expandedDate) this._mvCloseDrawer(true);
     this._expandedDate=dateStr;
     const overlay=document.getElementById('mv-drawer-overlay'),drawer=document.getElementById('mv-drawer');
-    const body=document.getElementById('mv-drawer-body');
+    const body=drawer?.querySelector('#mv-drawer-body');
     if(!body) return;
     body.id='mv-drawer-body';
     body.innerHTML='<div style="padding:20px;font-family:Lora,serif;font-size:13px;color:var(--muted)">Loading…</div>';
@@ -2776,8 +2777,8 @@ const App = {
 
   _mvCloseDrawer(silent) {
     const overlay=document.getElementById('mv-drawer-overlay'),drawer=document.getElementById('mv-drawer');
-    const body=document.getElementById('mv-drawer-body')||document.getElementById('active-editor');
-    overlay.classList.remove('open'); drawer.classList.remove('open');
+    const body=drawer?.querySelector('#mv-drawer-body,#active-editor');
+    overlay?.classList.remove('open'); drawer?.classList.remove('open');
     if(body){body.id='mv-drawer-body';body.className='';}
     this._expandedDate=null;
   },
