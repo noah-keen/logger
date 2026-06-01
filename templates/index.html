@@ -1281,6 +1281,7 @@ const App = {
   _edSexOn:      false,
   _prevDate:     null,
   _nextDate:     null,
+  _undoStack:    [],
 
   _feedDates:         new Set(),
   _searchQuery:       '',
@@ -1371,6 +1372,7 @@ const App = {
     document.addEventListener('keydown', e => {
       const inField = e.target.matches('input,textarea,select');
       if ((e.metaKey || e.ctrlKey) && e.key === 's') { e.preventDefault(); this.saveExpanded(); }
+      if ((e.metaKey || e.ctrlKey) && e.key === 'z' && !inField) { e.preventDefault(); this._undo(); return; }
       if (e.key === 'Escape') {
         if (document.getElementById('right-bubbles')?.classList.contains('search-open')) { this._closeSearch(); return; }
         if (this._expandedDate) this.collapseCard(this._expandedDate);
@@ -2632,7 +2634,7 @@ const App = {
     this._autosaveTmr = setTimeout(() => this.saveExpanded(), 800);
   },
 
-  setEdAlcohol(val) { this._edAlcohol = val; this._renderEdAlcohol(); this._scheduleAutosave(); },
+  setEdAlcohol(val) { this._pushUndo(this._expandedDate, this._collectEditor()); this._edAlcohol = val; this._renderEdAlcohol(); this._scheduleAutosave(); },
   _renderEdAlcohol() {
     const colorOf = v => v === '0' ? 'd-good' : v === '10+' ? 'd-bad' : ['7','8','9'].includes(v) ? 'd-warm' : 'd-meh';
     ['0','1','2','3','4','5','6','7','8','9','10+'].forEach(v => {
@@ -2660,7 +2662,7 @@ const App = {
     }
   },
 
-  setEdCalRating(val) { this._edCalRating = (this._edCalRating===val)?null:val; this._renderEdCalRating(); this._scheduleAutosave(); },
+  setEdCalRating(val) { this._pushUndo(this._expandedDate, this._collectEditor()); this._edCalRating = (this._edCalRating===val)?null:val; this._renderEdCalRating(); this._scheduleAutosave(); },
   _renderEdCalRating() {
     ['Good','Meh','Bad'].forEach(w => {
       const btn = document.getElementById('ae-c-'+w.toLowerCase());
@@ -2670,6 +2672,7 @@ const App = {
   },
 
   toggleEdSex() {
+    this._pushUndo(this._expandedDate, this._collectEditor());
     this._edSexOn = !this._edSexOn;
     this._renderEdSex();
     this._scheduleAutosave();
@@ -2696,6 +2699,46 @@ const App = {
     const check = b.querySelector('.sex-check');
     if (check) check.textContent = this._edSexOn ? '✓' : '\xa0';
   },
+
+  _pushUndo(date, data) {
+    if (!date) return;
+    this._undoStack.push({ date, data });
+    if (this._undoStack.length > 50) this._undoStack.shift();
+  },
+
+  async _undo() {
+    if (!this._undoStack.length) return;
+    const { date, data } = this._undoStack.pop();
+    clearTimeout(this._autosaveTmr);
+    await fetch(`/api/entry/${date}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    if (this._expandedDate === date) {
+      this._edSexOn = !!data.sex;
+      this._edCalRating = data.calories || null;
+      this._edAlcohol = data.alcohol != null ? String(data.alcohol) : '0';
+      const ed = this._getActiveEditorEl();
+      if (ed) {
+        ['log','breakfast','lunch','dinner','workout','wellness'].forEach(f => {
+          const el = ed.querySelector(`[data-field="${f}"]`);
+          if (el) el.value = data[f] != null ? data[f] : '';
+        });
+        const weightEl = ed.querySelector('[data-field="weight"]');
+        if (weightEl) weightEl.value = data.weight != null ? data.weight : '';
+        this._renderEdSex();
+        this._renderEdCalRating();
+        this._renderEdAlcohol();
+      }
+    } else {
+      await this.jumpToDate(date);
+    }
+    this._loadCalendar();
+    const msg = this._getActiveEditorEl()?.querySelector('#ae-save-msg');
+    if (msg) { msg.textContent = 'Undone'; msg.className = 'save-msg show ok'; setTimeout(() => msg.classList.remove('show'), 1500); }
+  },
+
 
   async saveExpanded() {
     if (!this._expandedDate) return;
@@ -2745,6 +2788,7 @@ const App = {
     if (!this._expandedDate) return;
     if (!confirm(`Delete entry for ${this._expandedDate}?`)) return;
     const dateStr = this._expandedDate;
+    this._pushUndo(dateStr, this._collectEditor());
     await fetch(`/api/entry/${dateStr}`,{method:'DELETE'});
     this.collapseCard(dateStr);
     const card = document.querySelector(`.feed-card[data-date="${dateStr}"]`);
@@ -2762,6 +2806,7 @@ const App = {
     if (!this._expandedDate) return;
     document.getElementById('ae-menu')?.classList.remove('open');
     const dateStr = this._expandedDate;
+    this._pushUndo(dateStr, this._collectEditor());
     await fetch(`/api/entry/${dateStr}`, {
       method: 'PUT', headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({ log: null, breakfast: null, lunch: null, dinner: null,
