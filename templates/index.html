@@ -536,6 +536,7 @@
     .entry-date-today { justify-content: center; width: 100%; }
 
     .fc-editor-header { cursor: pointer; }
+    .fc-editor-header .entry-date { flex: 1; margin-bottom: 0; }
 
     /* Log preview matches textarea — same font, size, line-height */
     .fc-preview { font-family: 'Lora', serif; font-size: 15px; line-height: 1.72; color: var(--text); white-space: pre-wrap; }
@@ -2113,7 +2114,7 @@ const App = {
         this.unlockEditor();
       } else if (evt.target.closest('.btn-relock')) {
         this.relockEditor();
-      } else if (evt.target.closest('.fc-editor-header') && !evt.target.closest('.entry-menu')) {
+      } else if (evt.target.closest('.fc-editor-header') && !evt.target.closest('.entry-menu') && !evt.target.closest('.events-pill-wrap')) {
         this.collapseCard(e.date);
       } else if (!evt.target.closest('.fc-editor')) {
         if (card.classList.contains('expanded')) this.collapseCard(e.date);
