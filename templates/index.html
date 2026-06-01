@@ -547,7 +547,8 @@
       from { opacity: 0; transform: translateY(-5px); }
       to   { opacity: 1; transform: translateY(0); }
     }
-    .fc-editor { padding: 16px 20px 18px; animation: fc-editor-in 0.16s ease-out; }
+    .fc-editor { padding: 16px 20px 18px; }
+    .fc-editor-body { animation: fc-editor-in 0.16s ease-out; }
     .fc-editor-header { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 20px; width: 100%; position: relative; }
     .fc-editor-meta { flex: 1; }
     .entry-menu { position: relative; margin-left: auto; flex-shrink: 0; }
@@ -2106,7 +2107,7 @@ const App = {
           ${monthView ? fmt.mvFull : fmt.mini}
           <button class="btn-unlock" title="Unlock to edit">${LOCK_CLOSED}</button>
         </div>
-        ${body}`;
+        <div class="fc-editor-body">${body}</div>`;
     }
 
     return this._renderEditorForm(dateStr, e, monthView);
@@ -2129,6 +2130,7 @@ const App = {
           </div>
         </div>
       </div>
+      <div class="fc-editor-body">
       <div class="section">
         <textarea class="ae-log" data-field="log" placeholder="${this._logPlaceholder(dateStr)}">${this._esc(e.log)}</textarea>
       </div>
@@ -2155,6 +2157,7 @@ const App = {
       </div>
       <div class="action-bar">
         <span class="save-msg" id="ae-save-msg"></span>
+      </div>
       </div>`;
   },
 
