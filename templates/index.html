@@ -3388,7 +3388,7 @@ const App = {
       phases.forEach((phase, i) => {
         const band = document.createElement('div');
         band.className = 'mv-phase-band';
-        band.style.cssText = `background:${phase.color};top:${i * 4}px;`;
+        band.style.cssText = `background:${phase.color};top:${i * 4 - 1}px;`;
         band.title = phase.name;
         band.addEventListener('click', e => { e.stopPropagation(); this._showPhasePopup({ mode: 'edit', phase }, e); });
         cell.prepend(band);
