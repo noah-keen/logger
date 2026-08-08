@@ -1,0 +1,158 @@
+# AI Agent Guidance for Logger
+
+## What this project is
+
+A local, single-user personal daily journal.  Entries (one per calendar day)
+live in a SQLite database (`logger.db`) and are served by a Flask backend to a
+single-page frontend.
+
+## Important files
+
+| File | Role |
+|------|------|
+| `app.py` | Flask backend — all API routes, DB schema, search, validation |
+| `templates/index.html` | Full frontend: HTML + all CSS + all JS in one file |
+| `migrate.py` | One-time Excel → SQLite importer for historical data |
+| `tests/test_api.py` | Python (pytest) — API contract tests |
+| `tests/test_placeholder.js` | Node — log textarea placeholder text logic |
+| `tests/test_show_empty.js` | Node — show-empty-days / phase coverage logic |
+| `tests/run_tests.sh` | Canonical test runner (JS syntax check + node + pytest) |
+| `tests/conftest.py` | Shared pytest fixtures (db_path, client) |
+| `pytest.ini` | pytest config — testpaths, default flags |
+
+## How to run
+
+```bash
+bash setup.sh          # first-time: install deps + install pre-push test hook
+python3 app.py         # start server on port 8080
+bash tests/run_tests.sh  # run the full test suite
+pytest                 # run Python tests only (uses pytest.ini defaults)
+```
+
+## Data model
+
+**entries** table — one row per calendar day (PK = `date TEXT` in `YYYY-MM-DD`).
+
+| Column | Type | Notes |
+|--------|------|-------|
+| date | TEXT PK | YYYY-MM-DD |
+| log | TEXT | Free-text journal entry |
+| breakfast / lunch / dinner | TEXT | Meal notes |
+| alcohol | TEXT | Number of drinks as a string ("0"–"10+") |
+| weight | REAL | Body weight |
+| calories | TEXT | Rating: "Good" / "Meh" / "Bad" |
+| sex | INTEGER | 0 or 1 toggle |
+| workout | TEXT | Free-text activity / steps |
+| wellness | TEXT | Free-text ailments / notes |
+| gerd | TEXT | Stored but **not surfaced in the UI or CONTENT_FILTER** — see below |
+| created_at / updated_at | TEXT | ISO timestamps |
+
+**phases** table — named life periods rendered as coloured vertical banners.
+
+| Column | Type | Notes |
+|--------|------|-------|
+| id | INTEGER PK | Auto-increment |
+| name | TEXT | Display label (e.g. "College") |
+| start_date | TEXT | YYYY-MM-DD, required |
+| end_date | TEXT | YYYY-MM-DD, optional (null = ongoing) |
+| color | TEXT | Hex colour, defaults to #5B7FA6 |
+
+## CONTENT_FILTER — single source of truth for "non-empty day"
+
+`CONTENT_FILTER` in `app.py` is a SQL boolean fragment used by every route
+that distinguishes days with real content from empty placeholder rows:
+
+- `GET /api/entries?content_only=1` — content-only feed mode
+- `GET /api/calendar` — sidebar dot-counts
+
+**Do not add a second inline WHERE clause for content checking.**  Both uses
+import `CONTENT_FILTER` directly.  The whitespace-trim behaviour (entries with
+only spaces/tabs are treated as empty) is tested in `TestCalendarContentFilter`.
+
+## Feed modes (frontend)
+
+The frontend renders the timeline in one of two modes depending on the
+"Show empty days" checkbox:
+
+| Mode | State | How it loads |
+|------|-------|-------------|
+| **Window mode** (show-empty ON) | `_windowStart` / `_windowEnd` set | `/api/entries/bulk` — loads a ±365-day window of every date; empty days get placeholder cards |
+| **Content-only mode** (show-empty OFF) | `_contentStart` / `_contentEnd` set | `/api/entries?content_only=1` — loads only days with real content, paginated |
+
+Infinite scroll in both modes extends the window/page via prepend (scrolling
+up) and append (scrolling down).
+
+## Search modes (frontend + backend)
+
+| Query type | Detection | Backend route | Behaviour |
+|-----------|-----------|---------------|-----------|
+| **Pattern** (month name, day name, year, date fragment) | `_isPatternQuery()` + show_empty ON | `_search_with_empty()` | Cursor-paginated infinite scan — every matching date ever (past and future) |
+| **Text** | everything else | `list_entries()` with q= | One-shot SQL LIKE — all matching DB rows returned at once |
+
+Pattern queries bypass the `date <= today` cap so future Mondays / future
+Novembers are reachable.
+
+## Entry locking / unlocking
+
+Past-year entries (year < current year) open in **locked** read-only mode.
+The user must click the lock icon to edit them.  This is client-side only —
+the API has no locked state; a PUT always succeeds.  The lock icon is an SVG
+embedded inline in `_renderEditor()`.
+
+## Validation (backend)
+
+All write routes validate their input and return HTTP 400 on bad data:
+
+- `date_str` on GET/PUT/DELETE `/api/entry/<date>` — must be a valid
+  calendar date (e.g. `2020-02-30` is rejected).
+- `weight` in upsert payload — must be numeric if present.
+- Phase payloads (POST/PUT) — `name` required and non-empty; `start_date`
+  required and valid; `end_date` if provided must be strictly after `start_date`.
+
+See `TestInputValidation` in `tests/test_api.py`.
+
+## gerd field — known gap
+
+`gerd` is stored in the DB and returned by `GET /api/entry/<date>`, but it is
+**not shown in the frontend editor** and **not included in CONTENT_FILTER**.
+A gerd-only entry looks empty to the calendar, content-only feed, and the
+show-empty toggle.  This is documented and tested in `TestGerdField`.  If you
+implement gerd in the UI, also add it to `CONTENT_FILTER` and update
+`_entryIsEmpty` / `_entryHasContent` in the frontend.
+
+## Tests
+
+The test suite has three layers:
+
+1. **JS syntax check** — `node --check` on the embedded `<script>` block in
+   `templates/index.html`.
+2. **Node unit tests** — `test_placeholder.js`, `test_show_empty.js`: test
+   pure JS helpers extracted from the frontend.
+3. **Pytest API tests** — `tests/test_api.py`: 88 tests covering every route,
+   edge case, and regression.  Each test class has a docstring explaining
+   *what* was broken and *why* the fix is correct.
+
+Run all three: `bash tests/run_tests.sh`
+
+A **pre-push git hook** (`.git/hooks/pre-push`) blocks pushes when any test
+fails.  Install it once per clone:
+
+```bash
+cp .git/hooks/pre-push .git/hooks/pre-push   # already there after first clone
+chmod +x .git/hooks/pre-push                  # make executable if needed
+```
+
+`bash setup.sh` installs the hook automatically on first-time setup.
+
+## Agent guidance
+
+- Keep changes small and focused; this repo is intentionally compact.
+- Preserve the single-file backend + frontend structure.
+- All dates are `YYYY-MM-DD` strings throughout the stack.  Never use
+  JavaScript `new Date(str)` without the `T12:00:00` suffix — UTC midnight
+  parsing shifts the date by one day in negative-offset timezones.
+- The `migrate.py` importer is intentionally tolerant of messy rows; do not
+  tighten it without testing against a real messy spreadsheet.
+- When adding a new content field: add it to `CONTENT_FILTER`, the upsert
+  route, the bulk/list SELECT, `_entryIsEmpty`, and `_entryHasContent`.
+- Link to this file and `README.md` rather than duplicating descriptions.

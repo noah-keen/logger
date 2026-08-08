@@ -492,7 +492,8 @@ def get_stats():
 def _get_importers():
     """Return a list of all registered importer instances."""
     from integrations.apple_calendar import ICSImporter
-    return [ICSImporter()]
+    from integrations.credit_card import CSVImporter
+    return [ICSImporter(), CSVImporter()]
 
 
 def _detect_and_import(tmp_path: str, original_filename: str) -> dict:

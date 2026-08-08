@@ -1,33 +1,58 @@
 # Logger 🗒️
 
 A local personal daily log app — your Google Sheets log as a proper web app,
-running entirely on your MacBook Air.
+running entirely on your MacBook Air at **http://localhost:8080**.
 
-## Quick start
+---
 
-### 1. Install dependencies
+## First-time setup
+
+### 1. Clone the repo
 ```bash
+git clone https://github.com/YOUR_USERNAME/logger.git
 cd logger
-pip3 install flask openpyxl
 ```
 
-### 2. Import your historical data (one-time)
+### 2. Install dependencies
 ```bash
-python migrate.py /path/to/Log.xlsx
+bash setup.sh
 ```
 
-The migration is **idempotent** — running it again won't duplicate anything.
-It handles all sheet formats from 2000–2026 automatically.
-
-### 3. Run the app
+### 3. Import your historical data (one-time)
 ```bash
-python app.py
+python3 migrate.py /path/to/Log.xlsx
+```
+The migration is **idempotent** — safe to run again if needed.
+
+### 4. Build the Mac launcher (one-time)
+```bash
+bash build_app.sh
+```
+Then drag **Logger.app** to your Desktop or Applications folder.
+
+---
+
+## Daily use
+
+**Double-click Logger.app** — starts the server and opens the browser automatically.
+
+Or from the terminal:
+```bash
+python3 app.py
 ```
 
-### 4. Open in your browser
+---
+
+## Working on it with Claude Code
+
+```bash
+cd logger && claude
 ```
-http://localhost:8080
-```
+
+All code lives in three files:
+- `app.py` — Flask backend & API routes
+- `templates/index.html` — full frontend (HTML/CSS/JS)
+- `migrate.py` — Excel → SQLite importer
 
 ---
 
@@ -51,37 +76,12 @@ http://localhost:8080
 | Key | Action |
 |-----|--------|
 | `⌘ S` / `Ctrl S` | Save entry |
-| `←` `→` | Navigate to previous/next entry |
+| `←` `→` | Navigate to previous / next entry |
+
+---
 
 ## Data
 
-All data lives in **`logger.db`** (SQLite, in the same folder as `app.py`).
-No cloud, no internet required. Back it up like any other file.
-
-## Autostart on Mac (optional)
-
-To have Logger start automatically when you log in, create a Launch Agent:
-
-```bash
-cat > ~/Library/LaunchAgents/com.logger.app.plist << 'EOF'
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-  <key>Label</key>         <string>com.logger.app</string>
-  <key>ProgramArguments</key>
-  <array>
-    <string>/usr/bin/python3</string>
-    <string>/FULL/PATH/TO/logger/app.py</string>
-  </array>
-  <key>RunAtLoad</key>     <true/>
-  <key>KeepAlive</key>     <true/>
-</dict>
-</plist>
-EOF
-
-launchctl load ~/Library/LaunchAgents/com.logger.app.plist
-```
-
-Replace `/FULL/PATH/TO/logger/` with the actual path.
-Then Logger will always be available at http://localhost:5000.
+All data lives in **`logger.db`** (SQLite, gitignored — stays local).  
+Back it up like any other file.  
+Server logs go to `~/Library/Logs/logger.log` when launched via Logger.app.
