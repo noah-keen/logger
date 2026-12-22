@@ -382,6 +382,8 @@
     .keys { display: grid; grid-template-columns: repeat(2, max-content 1fr); gap: 7px 14px; margin-top: 10px; }
 
     /* ── Dialogs, popups, toasts, tooltip ────────────────────────── */
+    .lic summary { cursor: pointer; margin-top: 14px; font-weight: 600; }
+    .lic pre { max-height: 40vh; overflow: auto; margin-top: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 6px; font: 11px/1.45 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; }
     dialog { border: 1px solid var(--border2); border-radius: 11px; background: var(--card); color: var(--text); box-shadow: var(--shadow2); padding: 22px 26px; width: 460px; max-width: calc(100vw - 40px); max-height: calc(100vh - 40px); }
     dialog::backdrop { background: rgba(20,24,16,.45); }
     dialog h2 { font: 600 20px/1.3 'Lora', serif; margin-bottom: 9px; }
@@ -1105,15 +1107,35 @@ const App = {
     if (!u) { this.toast('Nothing to undo'); return; }
     await this.try(async () => { await u.run(); this.toast(`Undid: ${u.label}`); });
   },
-  // Put a whole day back to an earlier snapshot, wherever it is on screen.
+  // Undo puts back only what the undone click changed.  Text written since then
+  // belongs to the reader, so it is saved first and never rolled back.
+  async _undoFields(date, fields) {
+    if (this._day?.date === date && !await this._day.save()) throw new Error('Your latest changes can’t be saved right now, so nothing was undone.');
+    await this.api(`/api/entry/${date}`, 'PUT', fields);
+    await this._redrawDay(date);
+  },
+  async _unclearDay(date, snap) {
+    if (this._day?.date === date && !await this._day.save()) throw new Error('Your latest changes can’t be saved right now, so nothing was undone.');
+    const now = await this.api(`/api/day/${date}`), entry = { ...snap.entry }, text = ['log', 'breakfast', 'lunch', 'dinner', 'workout', 'wellness'];
+    for (const k in now.entry || {}) if (now.entry[k] && now.entry[k] !== entry[k]) entry[k] = entry[k] && text.includes(k) ? `${entry[k]}\n\n${now.entry[k]}` : now.entry[k];
+    await this._restoreDay(date, { entry, log: [...snap.log, ...now.log] });
+  },
   async _restoreDay(date, snap) {
     await this.api(`/api/day/${date}`, 'PUT', snap);
+    await this._redrawDay(date);
+  },
+  // Read a day again, wherever it is on screen, keeping anything typed meanwhile.
+  async _redrawDay(date) {
     await this._loadActs();
-    if (this._day?.date === date) {
-      const old = this._day, host = document.createElement('div'), day = await Day.load(date);
-      old.dirty = {}; day.inDrawer = old.inDrawer; day.unlocked = old.unlocked;
-      old.el.replaceWith(host); this._day = day; day.mount(host); this._repaintDay(date, day);
-    } else this._repaintDay(date, await Day.load(date));
+    const day = await Day.load(date), old = this._day;
+    if (old?.date === date) {
+      const host = document.createElement('div');
+      clearTimeout(old.timer);
+      Object.assign(day, { dirty: old.dirty, inDrawer: old.inDrawer, unlocked: old.unlocked }); old.dirty = {};
+      old.el.replaceWith(host); this._day = day; day.mount(host);
+      if (day.dirtyCount()) day.save();
+    }
+    this._repaintDay(date, day);
   },
 
   // ── Phase banners beside the feed ─────────────────────────────────
@@ -1654,8 +1676,14 @@ const App = {
   },
   _reloadTo(view) { sessionStorage.setItem('view', view); location.reload(); },
   _toggleField(k) { return this._set({ fields: { ...this._settings.fields, [k]: !this._fieldVis(k) } }); },
+  async _licenseText(el) {
+    if (!el.open || el.dataset.done) return;
+    el.dataset.done = 1;
+    const r = await fetch('/static/licenses/THIRD-PARTY.txt').catch(() => null);
+    el.querySelector('pre').textContent = r?.ok ? await r.text() : 'The license file is missing from this copy.';
+  },
   _licenses() {
-    this.dialog(`<h2>What Logger is made with</h2><ul style="display:grid;gap:8px"><li><b>Lora</b>, <b>Raleway</b> and <b>Great Vibes</b> typefaces, SIL Open Font License 1.1</li><li><b>Leaflet</b> maps, BSD 2-Clause</li><li><b>Natural Earth</b> map data and city list, public domain</li><li><b>OpenStreetMap</b> street maps and addresses, only if you turn them on. © OpenStreetMap contributors, ODbL</li><li><b>Python</b>, <b>Flask</b>, <b>pywebview</b>, <b>SQLite</b> and others</li></ul><p class="sub">Full texts are in the licenses folder that comes with the app.</p><div class="actions"><button class="btn primary" data-value="">Close</button></div>`);
+    this.dialog(`<h2>What Logger is made with</h2><ul style="display:grid;gap:8px"><li><b>Lora</b>, <b>Raleway</b> and <b>Great Vibes</b> typefaces, SIL Open Font License 1.1</li><li><b>Leaflet</b> maps, BSD 2-Clause</li><li><b>Natural Earth</b> map data and city list, public domain</li><li><b>OpenStreetMap</b> street maps and addresses, only if you turn them on. © OpenStreetMap contributors, ODbL</li><li><b>Python</b>, <b>Flask</b>, <b>pywebview</b>, <b>SQLite</b> and others</li></ul><details class="lic" ontoggle="App._licenseText(this)"><summary>Full license texts</summary><pre>Loading…</pre></details><div class="actions"><button class="btn primary" data-value="">Close</button></div>`);
   },
 
   // Save dialogs: native in the desktop app, a download in a browser.
@@ -1687,13 +1715,13 @@ const App = {
         if (mode === 'replace' && m.days && !await this.confirm('Replace your journal?', `${plural(m.days, 'recorded day')} will be replaced by ${plural(c.days, 'day')} from ${r.filename}. A copy of the current journal is saved first, so you can go back.`, 'Replace')) return;
       } else {
         const what = r.kind === 'days' ? plural(r.rows, 'day') : plural(r.rows, 'logged activity', 'logged activities');
-        mode = await this.dialog(`<h2>${this._esc(r.filename)}</h2><p>${r.rows ? `Found <b>${what}</b>, ${span(r.first_day, r.last_day)}.` : 'No usable rows.'} ${r.rows ? (r.kind === 'days' ? 'Days you have already recorded stay as they are.' : 'Anything already in your journal is skipped.') : ''}</p>
+        mode = await this.dialog(`<h2>${this._esc(r.filename)}</h2><p>${r.rows ? `Found <b>${what}</b>, ${span(r.first_day, r.last_day)}.` : 'No usable rows.'} ${r.rows ? (r.kind === 'days' ? 'On days you have already recorded, only blanks are filled in.' : 'Anything already in your journal is skipped.') : ''}</p>
           ${r.problem_count ? `<p class="err-msg">${plural(r.problem_count, 'row')} can’t be read and will be left out:</p><ul class="sub" style="max-height:170px;overflow:auto">${r.problems.map(p => `<li>${this._esc(p)}</li>`).join('')}${r.problem_count > r.problems.length ? `<li>and ${r.problem_count - r.problems.length} more</li>` : ''}</ul>` : ''}
           <div class="actions"><button class="btn" data-value="">Cancel</button>${r.rows ? '<button class="btn primary" data-value="import">Import</button>' : ''}</div>`);
       }
       if (!mode) return;
       const d = await this.api('/api/data/apply', 'POST', { token: r.token, mode }), x = d.result;
-      const msg = x.replaced ? 'Your journal was restored.' : [x.days_added && plural(x.days_added, 'day') + ' added', x.activities_added && plural(x.activities_added, 'activity', 'activities') + ' added', x.days_kept && plural(x.days_kept, 'day') + ' already there and kept'].filter(Boolean).join(', ') + '.' || 'Everything in that file was already here.';
+      const msg = x.replaced ? 'Your journal was restored.' : [x.days_added && plural(x.days_added, 'day') + ' added', x.days_filled && plural(x.days_filled, 'day') + ' filled in', x.activities_added && plural(x.activities_added, 'activity', 'activities') + ' added', x.days_kept && plural(x.days_kept, 'day') + ' already there and kept'].filter(Boolean).join(', ') + '.' || 'Everything in that file was already here.';
       sessionStorage.setItem('toast', msg === '.' ? 'Everything in that file was already here.' : msg);
       this._reload();
     });
@@ -1702,7 +1730,7 @@ const App = {
     if (!file) return;
     const fd = new FormData(); fd.append('file', file);
     $('intg-status').textContent = 'Reading the file…';
-    try { const d = await this.api('/api/import', 'POST', fd); this.toast(`Added ${plural(d.count, d.source === 'credit_card' ? 'transaction' : 'event')}`); await this._renderSettings(); }
+    try { const d = await this.api('/api/import', 'POST', fd); this.toast(d.count ? `Added ${plural(d.count, d.source === 'credit_card' ? 'transaction' : 'event')}` : 'Everything in that file was already here'); await this._renderSettings(); }
     catch (e) { $('intg-status').innerHTML = `<span class="err-msg">${this._esc(e.message)}</span>`; }
   },
   async _intgDelete(id) { if (await this.confirm('Remove this file’s records?', 'They will disappear from the days they are on. You can add the file again later.', 'Remove')) await this.try(async () => { await this.api(`/api/import/${id}`, 'DELETE'); await this._renderSettings(); }); },
@@ -2720,8 +2748,8 @@ class Day {
   async click(ev) {
     const o = ev.target.closest('[data-opt]');
     if (o) {
-      const k = o.dataset.opt, was = String({ ...this.entry, ...this.dirty }[k] ?? ''), on = k === 'sex' ? !+was : was !== o.dataset.v, snap = this.snapshot();
-      App.pushUndo(`change to ${App.fmtShort(this.date, false)}`, () => App._restoreDay(this.date, snap));
+      const k = o.dataset.opt, before = this.asRow()[k] ?? null, was = String(before ?? ''), on = k === 'sex' ? !+was : was !== o.dataset.v;
+      App.pushUndo(`change to ${App.fmtShort(this.date, false)}`, () => App._undoFields(this.date, { [k]: before }));
       this.el.querySelectorAll(`[data-opt="${k}"]`).forEach(b => b.setAttribute('aria-pressed', b === o && on));
       if (k === 'sex') o.textContent = on ? 'Yes' : 'Not marked';
       this.set(k, k === 'sex' ? on : on ? o.dataset.v : null, true);
@@ -2745,7 +2773,7 @@ class Day {
       case 'history': return App.openActivity(item.activity_id);
       case 'file': await App.try(async () => { await App.api(`/api/activities/${this.fileUnder.id}`, 'PUT', { category_id: +b.dataset.cat }); const c = App._cats.find(x => x.id === +b.dataset.cat); this.log.forEach(l => { if (l.activity_id === this.fileUnder.id) { l.color = c.color; l.category_id = c.id; l.category = c.name; } }); this.fileUnder = null; await App._loadActs(); this.renderLog(); App._repaintDay(this.date, this); this.focus(); }); return;
       case 'file-skip': this.fileUnder = null; this.renderLog(); this.focus(); return;
-      case 'quiet': { const snap = this.snapshot(); App.pushUndo('quiet day', () => App._restoreDay(this.date, snap)); this.set('quiet', true, true); this.renderLog(); return; }
+      case 'quiet': App.pushUndo('quiet day', () => App._undoFields(this.date, { quiet: false })); this.set('quiet', true, true); this.renderLog(); return;
       case 'unquiet': this.set('quiet', false, true); this.renderLog(); return;
     }
   }
@@ -2763,8 +2791,7 @@ class Day {
       const snap = this.snapshot();
       await App.try(async () => {
         await App._restoreDay(this.date, { entry: null, log: [] });
-        const undo = () => App._restoreDay(this.date, snap);
-        App.pushUndo(`clearing ${App.fmtShort(this.date, false)}`, undo);
+        App.pushUndo(`clearing ${App.fmtShort(this.date, false)}`, () => App._unclearDay(this.date, snap));
         App.toast(`Cleared ${App.fmtDay(this.date)}`, { action: 'Undo', run: () => App.undo() });
       });
     };
@@ -2839,17 +2866,21 @@ class Day {
   }
   async remove(item) {
     await App.try(async () => {
-      await this.save();
-      const snap = this.snapshot();
-      await App.api(`/api/log/${item.id}`, 'DELETE');
+      const { id, activity_id, name, minutes, start_time, note } = item;
+      await App.api(`/api/log/${id}`, 'DELETE');
       this.log = this.log.filter(x => x !== item);
-      App.pushUndo(`removing ${item.name}`, () => App._restoreDay(this.date, snap));
+      App.pushUndo(`removing ${name}`, async () => { await App.api('/api/log', 'POST', { date: this.date, id, activity_id, name, minutes, start_time, note }); await this.reload(); });
       App.toast(`Removed ${item.name}`, { action: 'Undo', run: () => App.undo() });
       await App._loadActs();
       this.renderLog(); App._repaintDay(this.date, this);
     });
   }
 }
+
+// The desktop window asks this before it closes.
+window.LoggerQuit = async () => {
+  if (await App.flush() || await App.confirm('Close without saving?', 'The last thing you typed could not be saved. If you close now, it will be lost.', 'Close anyway')) window.pywebview.api.quit();
+};
 
 App.init();
 </script>

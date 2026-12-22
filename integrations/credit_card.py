@@ -103,7 +103,6 @@ def _is_payment(description: str, amount: float) -> bool:
 
 _PROFILES = [
     # Chase: "Transaction Date,Post Date,Description,Category,Type,Amount,Memo"
-    # Chase positive = debit (you spent) — no flip needed
     dict(
         name='chase',
         required={'transaction date', 'description', 'amount'},
@@ -221,7 +220,7 @@ def _row_to_event(row: dict, profile: dict) -> Event | None:
         col_name = profile.get(key)
         if col_name is None:
             return ''
-        return row.get(col_name, row.get(lm.get(col_name, ''), '')).strip()
+        return (row.get(col_name, row.get(lm.get(col_name, ''), '')) or '').strip()
 
     # Date
     raw_date = col('date')
@@ -316,8 +315,20 @@ class CSVImporter(BaseImporter):
         if profile is None:
             return []
 
+        rows = list(reader)
+        if profile.get('amount'):
+            # Banks disagree on whether a purchase is +4.50 or -4.50 (Chase has
+            # used both).  Statements hold more purchases than refunds, so
+            # whichever sign is commoner, leaving out card payments, is spending.
+            name = lambda k: profile.get('_lower_map', {}).get(profile[k], profile[k])
+            amounts = [_parse_amount(r.get(name('amount'))) for r in rows
+                       if not _PAYMENT_PATTERN.search(r.get(name('desc')) or '')]
+            down, up = sum((a or 0) < 0 for a in amounts), sum((a or 0) > 0 for a in amounts)
+            if down != up:
+                profile = {**profile, 'sign_flip': down > up}
+
         events: list[Event] = []
-        for row in reader:
+        for row in rows:
             ev = _row_to_event(row, profile)
             if ev:
                 events.append(ev)

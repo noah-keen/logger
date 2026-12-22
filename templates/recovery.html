@@ -30,6 +30,11 @@
   <h1>This journal was last opened by a newer version of Logger</h1>
   <p>Opening it here could lose something this version doesn’t know about, so nothing has been touched. Install the latest Logger, and it will open as usual.</p>
   <p><small>Your journal is in <code>{{ folder }}</code></small></p>
+  {% elif problem.kind == 'blocked' %}
+  <h1>Logger can’t open your journal right now</h1>
+  <p>The journal itself looks fine, and nothing has been changed. The usual reasons are a full disk, a folder Logger may not write to, or another program using the file.</p>
+  <p><small>The computer said: <code>{{ problem.detail }}</code><br>Your journal is in <code>{{ folder }}</code></small></p>
+  <p><button class="main" onclick="location.reload()">Try again</button></p>
   {% else %}
   <h1>Logger can’t read your journal file</h1>
   <p>The file is damaged, which usually means the disk was interrupted while saving. Nothing has been changed. {% if backups %}You can go back to one of the copies Logger made.{% else %}There are no copies to go back to on this computer.{% endif %}</p>
@@ -49,7 +54,7 @@
   {% endif %}
 </main>
 <script>
-  document.querySelectorAll('button').forEach(b => b.onclick = async () => {
+  document.querySelectorAll('[data-backup]').forEach(b => b.onclick = async () => {
     document.querySelectorAll('button').forEach(x => x.disabled = true);
     try {
       const r = await fetch('/api/recovery', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b.dataset.backup ? { backup: b.dataset.backup } : {}) });

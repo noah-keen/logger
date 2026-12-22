@@ -32,7 +32,7 @@ from collections import Counter, defaultdict
 from contextlib import contextmanager
 from datetime import datetime, date, timedelta
 
-from flask import (Flask, abort, g, jsonify, make_response, render_template,
+from flask import (Flask, abort, g, has_app_context, jsonify, make_response, render_template,
                    request, send_file)
 from werkzeug.exceptions import HTTPException
 
@@ -80,11 +80,16 @@ def _connect(path):
     conn = sqlite3.connect(path, timeout=15)
     conn.row_factory = sqlite3.Row
     conn.execute('PRAGMA foreign_keys = ON')
+    # One definition of a word, shared by SQL and Python.
+    conn.create_function('words', 1, lambda s: len(str(s).split()) if s is not None else 0, deterministic=True)
     return conn
 
 
 def get_db():
-    return _connect(_DEMO['path'] or DB_PATH)
+    # A request stays with the journal it started on, even if someone enters
+    # or leaves the demo while it runs.
+    pinned = g.get('journal') if has_app_context() else None
+    return _connect(pinned or _DEMO['path'] or DB_PATH)
 
 
 @contextmanager
@@ -148,8 +153,55 @@ def _migrate_1(conn, fresh):
         conn.execute("INSERT INTO people (name, color) VALUES ('Me', '#5B7FA6')")
 
 
+def _pad(ds):
+    """'2020-1-5' → '2020-01-05'.  Before 1.0, such dates were let through."""
+    m = re.fullmatch(r'\s*(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ].*)?\s*', str(ds or ''))
+    out = f'{m[1]}-{int(m[2]):02d}-{int(m[3]):02d}' if m else None
+    return out if _valid_date(out) else None
+
+
+def _fill_day(conn, ds, values):
+    """Write `values` into the day's blanks.  Never changes what is there."""
+    row = conn.execute('SELECT * FROM entries WHERE date = ?', (ds,)).fetchone()
+    if row is None:
+        cols = {'date': ds, **values}
+        conn.execute(f"INSERT INTO entries ({', '.join(cols)}) VALUES ({', '.join('?' * len(cols))})", tuple(cols.values()))
+        return True
+    new = {k: v for k, v in values.items() if v not in (None, '', 0) and row[k] in (None, '', 0)}
+    if new:
+        conn.execute(f"UPDATE entries SET {', '.join(k + ' = ?' for k in new)} WHERE date = ?", (*new.values(), ds))
+    return bool(new)
+
+
+def _repair_dates(conn):
+    """Give every record a proper date.  Two rows for one day become one, with
+    both texts.  Rows whose date can't be read are moved aside, not deleted."""
+    text = ('log', 'breakfast', 'lunch', 'dinner', 'workout', 'wellness', 'gerd')
+    for row in conn.execute('SELECT rowid AS _rowid, * FROM entries').fetchall():
+        if _valid_date(row['date']):
+            continue
+        d = dict(row)
+        rowid, good = d.pop('_rowid'), _pad(d.pop('date'))
+        if not good:
+            conn.execute('CREATE TABLE IF NOT EXISTS unreadable_entries AS SELECT * FROM entries WHERE 0')
+            conn.execute('INSERT INTO unreadable_entries SELECT * FROM entries WHERE rowid = ?', (rowid,))
+        else:
+            there = conn.execute('SELECT * FROM entries WHERE date = ?', (good,)).fetchone()
+            _fill_day(conn, good, d)
+            for k in text if there else ():
+                if d[k] and there[k] and d[k] != there[k]:
+                    conn.execute(f'UPDATE entries SET {k} = ? WHERE date = ?', (f'{there[k]}\n\n{d[k]}', good))
+        conn.execute('DELETE FROM entries WHERE rowid = ?', (rowid,))
+    for table in ('phases', 'places'):
+        for r in conn.execute(f'SELECT id, start_date, end_date FROM {table}').fetchall():
+            fixed = [_pad(r[k]) or r[k] for k in ('start_date', 'end_date')]
+            if fixed != [r['start_date'], r['end_date']]:
+                conn.execute(f'UPDATE {table} SET start_date = ?, end_date = ? WHERE id = ?', (*fixed, r['id']))
+
+
 def _migrate_2(conn, fresh):
     """Activities, categories, settings, and confirmed quiet days."""
+    _repair_dates(conn)
     if 'quiet' not in {r['name'] for r in conn.execute('PRAGMA table_info(entries)')}:
         conn.execute('ALTER TABLE entries ADD COLUMN quiet INTEGER DEFAULT 0')
     for sql in ("""
@@ -236,7 +288,10 @@ def startup():
         init_db()
     except NewerDatabase:
         _PROBLEM.update(kind='newer')
-    except (sqlite3.DatabaseError, OSError) as e:
+    except (sqlite3.OperationalError, OSError) as e:
+        # Locked, read-only, disk full: nothing is wrong with the journal itself.
+        _PROBLEM.update(kind='blocked', detail=str(e)[:200])
+    except sqlite3.DatabaseError as e:
         _PROBLEM.update(kind='damaged', detail=str(e)[:200])
     else:
         auto_backup()
@@ -252,7 +307,9 @@ AUTO_BACKUPS_KEPT = 14
 
 
 def backup_dir():
-    return os.path.join(os.path.dirname(DB_PATH), 'Backups')
+    # Two journals in one folder (a real one and a test one) must not share copies.
+    stem = os.path.splitext(os.path.basename(DB_PATH))[0]
+    return os.path.join(os.path.dirname(DB_PATH), 'Backups' if stem == 'logger' else f'Backups {stem}')
 
 
 def _counts(conn):
@@ -322,8 +379,8 @@ def auto_backup():
     # ponytail: keeps the newest 14 automatic copies only; add monthly keepers
     # if someone needs to reach back further than two weeks of use.
     try:
-        autos = [b for b in list_backups() if b['kind'] == 'auto']
-        if autos and autos[0]['created'][:10] == date.today().isoformat():
+        today = date.today().isoformat()       # look at all of them: a clock can jump back
+        if any(b['kind'] == 'auto' and b['created'][:10] == today for b in list_backups()):
             return
         conn = _connect(DB_PATH)
         try:
@@ -354,6 +411,8 @@ def _guard():
     """
     if request.host.rsplit(':', 1)[0] not in _LOCAL_HOSTS:
         return jsonify({'error': 'forbidden'}), 403
+    demo_path = _DEMO['path']
+    g.journal = demo_path or DB_PATH
     origin = request.headers.get('Origin')
     if request.method != 'GET' and origin and origin != f'http://{request.host}':
         return jsonify({'error': 'forbidden'}), 403
@@ -365,7 +424,7 @@ def _guard():
     # A page opened on the demo must never write to the real journal, or the
     # other way round, even if an autosave was still in flight at the switch.
     mode = request.headers.get('X-Logger-Mode')
-    if request.method != 'GET' and mode and mode != ('demo' if _DEMO['path'] else 'personal'):
+    if request.method != 'GET' and mode and mode != ('demo' if demo_path else 'personal'):
         return jsonify({'error': 'Logger switched journals. Reload and try again.', 'reload': True}), 409
     if _PROBLEM['kind'] and request.path.startswith('/api/') and not request.path.startswith('/api/recovery'):
         return jsonify({'error': 'The journal could not be opened.'}), 503
@@ -483,6 +542,8 @@ def _validate_place(d, conn):
 
 @app.route('/')
 def index():
+    if _PROBLEM['kind'] == 'blocked':
+        startup()                       # it may have cleared by now
     if _PROBLEM['kind']:
         resp = make_response(render_template('recovery.html', problem=_PROBLEM,
                                              backups=list_backups(), folder=os.path.dirname(DB_PATH)))
@@ -1113,10 +1174,37 @@ def _detect_and_import(tmp_path: str, original_filename: str) -> dict:
     if importer is None:
         return {'error': f'No importer found for {original_filename!r}'}
 
-    evts = importer.run(tmp_path)
+    calendar = importer.source_name == 'apple_calendar'
+    try:
+        evts = importer.run(tmp_path)
+    except Exception as e:              # third-party parsers fail in many ways
+        app.logger.warning('import failed: %s', e)
+        return {'error': f'This file can’t be read as {"a calendar" if calendar else "a bank statement"}.'}
+    if not evts:
+        return {'error': 'No events were found in this file.' if calendar else
+                'No transactions were found. Logger looks for columns called date, description and amount (or debit and credit).'}
+    stem = lambda path: os.path.splitext(os.path.basename(path))[0]
+    for e in evts:                      # a calendar with no name of its own is named after its file
+        if e.metadata.get('calendar') == stem(tmp_path):
+            e.metadata = {**e.metadata, 'calendar': stem(original_filename)}
 
     now  = datetime.now().isoformat()
     conn = get_db()
+    # Statements and calendars overlap from one export to the next.  Skip what
+    # is already here one for one, so two equal coffees in a day still count.
+    key  = lambda e: (e['date'], e['title'], e['start_time'], e['end_time'], json.loads(e['metadata'] or '{}').get('amount'))
+    have = Counter(key(r) for r in conn.execute('SELECT * FROM events WHERE source = ?', (importer.source_name,)))
+    new  = []
+    for e in evts:
+        k = (e.date, e.title, e.start_time, e.end_time, e.metadata.get('amount'))
+        if have[k]:
+            have[k] -= 1
+        else:
+            new.append(e)
+    evts = new
+    if not evts:
+        conn.close()
+        return {'ok': True, 'count': 0, 'source': importer.source_name, 'filename': original_filename}
     cur  = conn.execute(
         'INSERT INTO import_log (source, filename, imported_at, record_count) VALUES (?,?,?,?)',
         (importer.source_name, original_filename, now, len(evts))
@@ -1358,14 +1446,21 @@ def _find_or_create_activity(conn, name, category_id=None):
     return cur.lastrowid, True
 
 
-def _add_log(conn, date_str, activity_id, values):
+def _add_log(conn, date_str, activity_id, values, log_id=None):
+    """`log_id` puts a removed record back under its old id (undo), so it returns
+    to its place in the day and earlier undo steps still find it."""
     now = datetime.now().isoformat()
+    if log_id is not None:
+        used = conn.execute("SELECT seq FROM sqlite_sequence WHERE name = 'activity_log'").fetchone()
+        if not isinstance(log_id, int) or not used or not 0 < log_id <= used[0] \
+                or conn.execute('SELECT 1 FROM activity_log WHERE id = ?', (log_id,)).fetchone():
+            log_id = None
     _save_entry(conn, date_str, {'quiet': 0})
     v = {'minutes': None, 'start_time': None, 'note': None, **values}
     return conn.execute(
-        'INSERT INTO activity_log (date, activity_id, minutes, start_time, note, created_at, updated_at) '
-        'VALUES (?,?,?,?,?,?,?)',
-        (date_str, activity_id, v['minutes'], v['start_time'], v['note'], now, now)).lastrowid
+        'INSERT INTO activity_log (id, date, activity_id, minutes, start_time, note, created_at, updated_at) '
+        'VALUES (?,?,?,?,?,?,?,?)',
+        (log_id, date_str, activity_id, v['minutes'], v['start_time'], v['note'], now, now)).lastrowid
 
 
 @app.route('/api/day/<date_str>')
@@ -1391,8 +1486,10 @@ def restore_day(date_str):
         else:
             _save_entry(conn, date_str, _entry_values(entry))
         for item in log:
-            aid, _ = _find_or_create_activity(conn, _clean_name(item.get('name'), 'An activity'))
-            _add_log(conn, date_str, aid, _log_values(item))
+            # By id first: the activity may have been renamed since.
+            known = conn.execute('SELECT id FROM activities WHERE id = ?', (item.get('activity_id'),)).fetchone()
+            aid = known['id'] if known else _find_or_create_activity(conn, _clean_name(item.get('name'), 'An activity'))[0]
+            _add_log(conn, date_str, aid, _log_values(item), item.get('id'))
         return jsonify({'ok': True, 'log': _day_log(conn, date_str)})
 
 
@@ -1405,13 +1502,16 @@ def add_log():
     with db() as conn:
         if d.get('activity_id'):
             row = conn.execute('SELECT id FROM activities WHERE id = ?', (d['activity_id'],)).fetchone()
-            if not row:
+            if not row and not d.get('name'):
                 return jsonify({'error': 'that activity does not exist'}), 404
+        else:
+            row = None
+        if row:
             aid, created = row['id'], False
         else:
             aid, created = _find_or_create_activity(
                 conn, _clean_name(d.get('name'), 'An activity'), _category_id(conn, d.get('category_id')))
-        log_id = _add_log(conn, d['date'], aid, values)
+        log_id = _add_log(conn, d['date'], aid, values, d.get('id'))
         row = dict(conn.execute(f'{_LOG_SELECT} WHERE al.id = ?', (log_id,)).fetchone())
         times = conn.execute('SELECT COUNT(*) FROM activity_log WHERE date = ? AND activity_id = ?',
                              (d['date'], aid)).fetchone()[0]
@@ -1679,7 +1779,7 @@ def patterns():
         fields = [dict(r) for r in conn.execute(
             'SELECT date, weight, alcohol FROM entries WHERE date BETWEEN ? AND ? ORDER BY date', (start, end))]
         words = conn.execute(
-            f'SELECT COUNT(*) AS days, COALESCE(SUM({_WORDS}), 0) AS words FROM entries '
+            f'SELECT COUNT(*) AS days, COALESCE(SUM(words(log)), 0) AS words FROM entries '
             f"WHERE date BETWEEN ? AND ? AND trim(coalesce(log,''),{_WS}) != ''", (start, end)).fetchone()
 
     unit, key = _bucketer(start, end)
@@ -1800,11 +1900,6 @@ def activity_history(aid):
 
 # Word count of `log` in SQL: collapse is approximate for runs of blanks, so
 # newlines count as separators and doubled spaces are squeezed once.
-_WORDS = ("(CASE WHEN trim(coalesce(log,'')) = '' THEN 0 ELSE "
-          "length(replace(trim(replace(log, char(10), ' ')), '  ', ' ')) - "
-          "length(replace(replace(trim(replace(log, char(10), ' ')), '  ', ' '), ' ', '')) + 1 END)")
-
-
 @app.route('/api/rings')
 def rings():
     """Every tracked day up to today: [date, words written, [[category, things logged], …]]."""
@@ -1817,7 +1912,7 @@ def rings():
                                  WHERE al.date <= ? GROUP BY al.date, a.category_id""", (today,)):
             per_day[r['date']][r['c'] or 0] += r['n']
         days = []
-        for r in conn.execute(f'SELECT date, {_WORDS} AS w FROM entries WHERE {CONTENT_FILTER} AND date <= ? '
+        for r in conn.execute(f'SELECT date, words(log) AS w FROM entries WHERE {CONTENT_FILTER} AND date <= ? '
                               'ORDER BY date', (today,)):
             c = per_day.get(r['date'], Counter())
             days.append([r['date'], r['w'], c.most_common()])
@@ -1963,13 +2058,14 @@ def review(year):
         # Year-on-year movement needs two properly tracked, finished-enough years.
         if len(tracked) >= 60 and len(prev_tracked) >= 60:
             rate = lambda a: len(a['_d']) / len(tracked) - len(prev_days[a['id']]) / len(prev_tracked)
-            both = [a for a in ranked if prev_days[a['id']]]
+            both = [a for a in ranked if 0 < len(prev_days[a['id']]) < len(a['_d'])]
             up = max(both, key=rate, default=None)
             if up and rate(up) > .03 and len(up['_d']) >= 10:
                 note(f"{up['name']} grew the most: {_n(len(prev_days[up['id']]), 'day')} in {prev}, "
                      f"{len(up['_d']):,} in {y}.", activity=up['id'])
             names = {r['id']: r['name'] for r in rows}
-            fade = [(len(prev_days[i]) / len(prev_tracked) - len(acts.get(i, {'_d': ()})['_d']) / len(tracked), i) for i in prev_days]
+            fade = [(len(prev_days[i]) / len(prev_tracked) - len(acts.get(i, {'_d': ()})['_d']) / len(tracked), i) for i in prev_days
+                    if len(acts.get(i, {'_d': ()})['_d']) < len(prev_days[i])]
             drop, i = max(fade, default=(0, None))
             if drop > .03 and len(prev_days[i]) >= 10:
                 now = len(acts[i]['_d']) if i in acts else 0
@@ -2096,6 +2192,7 @@ def backup_file(name):
 # the file (unknown tables, triggers, views) is ignored.
 _TABLES = ['entries', 'phases', 'people', 'places', 'import_log', 'events', 'source_prefs',
            'categories', 'activities', 'activity_log', 'settings']
+csv.field_size_limit(2 ** 31 - 1)       # the default refuses a very long journal entry
 _STAGED = {}     # token → {'dir': TemporaryDirectory, 'kind': …, 'db' or 'rows': …}
 
 
@@ -2133,7 +2230,9 @@ def _normalise(src_path, out_path):
                             (tuple(r) for r in src.execute(f"SELECT {', '.join(cols)} FROM {t}")))
         if version < 2:
             out.execute('DELETE FROM settings')      # an old journal keeps all of its fields on show
-        bad = [r[0] for r in out.execute('SELECT date FROM entries') if not _valid_date(r[0])]
+        _repair_dates(out)
+        bad = [r[0] for r in out.execute('SELECT date FROM unreadable_entries')] \
+            if out.execute("SELECT 1 FROM sqlite_master WHERE name = 'unreadable_entries'").fetchone() else []
         if bad:
             raise BadFile(f'This file has {_n(len(bad), "entry", "entries")} with an unreadable date (first: {bad[0]!r}).')
         for t in ('phases', 'people', 'categories'):
@@ -2182,10 +2281,10 @@ def _content_dates(conn):
     return {r[0] for r in conn.execute(f'SELECT date FROM entries WHERE {CONTENT_FILTER}')}
 
 
-def _day_tuple(conn, ds):
+def _whole_day(conn, ds):
+    """Everything on a day, in a form that can be compared between journals."""
     row = conn.execute(f"SELECT {', '.join(_CSV_DAYS)} FROM entries WHERE date = ?", (ds,)).fetchone()
-    # '0' drinks, NULL and '' all mean "nothing recorded" when comparing days
-    return tuple(None if v in (None, '', '0', 0) else v for v in row) if row else None
+    return ([v or None for v in row], sorted(map(repr, (_log_key(r)[1:] for r in _day_log(conn, ds)))))
 
 
 def _parse_csv(path):
@@ -2207,15 +2306,21 @@ def _parse_csv(path):
         if 'date' not in header or not kind:
             raise BadFile('Logger needs a “date” column plus either “activity” (with optional category, minutes, '
                           'start_time, note) or day fields such as “log”. Found: ' + (', '.join(filter(None, header)) or 'no columns') + '.')
-        good, problems = [], []
+        good, problems, seen = [], [], set()
         for r in reader:
             line = reader.line_num
+            extra = r.get(None)
             r = {k: (v or '').strip() if isinstance(v, str) else v for k, v in r.items() if k}
             if not any(v for v in r.values()):
                 continue
             try:
+                if extra:
+                    raise ValueError('has more columns than the header. Text with a comma in it needs “quotes” around it')
                 if not _valid_date(r['date']):
                     raise ValueError(f'“{r["date"]}” isn’t a date like 2026-01-31')
+                if kind == 'days' and r['date'] in seen:
+                    raise ValueError(f'{r["date"]} is in this file more than once. Only the first is used')
+                seen.add(r['date'])
                 if kind == 'activities':
                     name = _clean_name(r.get('activity'), 'An activity')
                     details = _log_values({k: r[k] for k in ('minutes', 'start_time', 'note') if k in r})
@@ -2273,17 +2378,19 @@ def _merge_database(path):
     src = _connect(path)
     out = Counter()
     with db() as conn:
-        mine = _content_dates(conn)
-        for ds in sorted(_content_dates(src)):
-            theirs = _day_tuple(src, ds)
-            if ds not in mine:
-                row = src.execute('SELECT * FROM entries WHERE date = ?', (ds,)).fetchone()
-                conn.execute('DELETE FROM entries WHERE date = ?', (ds,))
-                conn.execute(f"INSERT INTO entries ({', '.join(row.keys())}) VALUES ({', '.join('?' * len(row.keys()))})", tuple(row))
-                out['days_added'] += 1
-            elif theirs[1:] != _day_tuple(conn, ds)[1:] and any(theirs[1:]):
-                out['days_kept'] += 1
-        out['activities_added'] = _merge_activities(conn, [dict(r) for r in src.execute(_LOG_SELECT + ' ORDER BY al.id')], _cat_ids(conn))
+        mine, theirs = _content_dates(conn), _content_dates(src)
+        for ds in mine & theirs:
+            out['days_kept'] += _whole_day(src, ds) != _whole_day(conn, ds)
+        # Every stored row, not just days with content: some hold only a field
+        # this version doesn't show.
+        for row in src.execute('SELECT * FROM entries').fetchall():
+            if row['date'] not in mine:
+                _fill_day(conn, row['date'], {k: row[k] for k in row.keys() if k != 'date'})
+        out['days_added'] = len(theirs - mine)
+        # Activities come along only with the days that do.  On a day both have,
+        # an activity renamed or edited since the backup would come back twice.
+        new = [dict(r) for r in src.execute(_LOG_SELECT + ' ORDER BY al.id') if r['date'] not in mine]
+        out['activities_added'] = _merge_activities(conn, new, _cat_ids(conn))
         for r in src.execute('SELECT * FROM phases'):
             if not conn.execute('SELECT 1 FROM phases WHERE name = ? AND start_date = ?', (r['name'], r['start_date'])).fetchone():
                 conn.execute('INSERT INTO phases (name, start_date, end_date, color) VALUES (?,?,?,?)',
@@ -2315,14 +2422,18 @@ def _merge_database(path):
 
 
 def _merge_days(rows):
+    """Add days from a spreadsheet.  On a day that is already there, only its
+    blanks are filled, so activities.csv and days.csv work in either order."""
     out = Counter()
     with db() as conn:
         mine = _content_dates(conn)
         for r in rows:
-            if r['date'] in mine:
-                out['days_kept'] += 1
+            ds, now = r['date'], datetime.now().isoformat()
+            if ds in mine:
+                values = {k: v for k, v in r['values'].items() if k != 'quiet'}
+                out['days_filled' if _fill_day(conn, ds, values) else 'days_kept'] += 1
             else:
-                _save_entry(conn, r['date'], r['values'])
+                _fill_day(conn, ds, {**r['values'], 'created_at': now, 'updated_at': now})
                 out['days_added'] += 1
     return dict(out)
 

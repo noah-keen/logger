@@ -1,7 +1,31 @@
+# Journals and anything made from them: never commit these
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.db.damaged-*
+Backups*/
+Logger backup*
+Logger export*
+*.xlsx
+logger backup/
+window.json
+logger.lock
+last-error.txt
+
+# Builds
+build/
+dist/
+release/
+
+# Local
 .DS_Store
 __pycache__/
 *.pyc
-logger backup/
+.pytest_cache/
+.venv/
+venv/
 node_modules/
-logger_prod.db
-logger*.log
+*.log
+.claude/worktrees/
+.claude/settings.local.json

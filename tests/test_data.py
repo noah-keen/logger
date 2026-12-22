@@ -438,10 +438,10 @@ class TestBackupRestore:
         z = client.get("/api/download/backup").data
         client.delete("/api/entry/2024-01-02")
         client.put("/api/entry/2024-01-01", json={"log": "mine, newer"})
-        for expected in (1, None):          # a second identical merge adds nothing
+        for expected in (1, 0):          # a second identical merge adds nothing
             t = upload(client, z, "b.zip").json["token"]
             res = client.post("/api/data/apply", json={"token": t, "mode": "merge"}).json["result"]
-            assert res.get("days_added") == expected and res["days_kept"] == 1 and res["activities_added"] == 0
+            assert res["days_added"] == expected and res["days_kept"] == 1 and res["activities_added"] == 0
         assert client.get("/api/entry/2024-01-01").json["log"] == "mine, newer"
         assert client.get("/api/entry/2024-01-02").json["log"] == "only in backup"
 
@@ -531,6 +531,226 @@ class TestRecovery:
 
     def test_recovery_is_refused_when_healthy(self, client):
         assert client.post("/api/recovery", json={}).status_code == 409
+
+
+class TestIndependentReview:
+    """Defects found by an adversarial review before 1.0.  Each test is the
+    reviewer's reproduction, so none of them can come back unnoticed."""
+
+    def restore(self, client, z, mode):
+        t = upload(client, z, "b.zip").json
+        assert "token" in t, t
+        return client.post("/api/data/apply", json={"token": t["token"], "mode": mode}).json["result"]
+
+    def test_merging_after_a_rename_does_not_double_history(self, client, db_path):
+        items = [log(client, "Run", ago(i), minutes=30) for i in range(30)]
+        z = client.get("/api/download/backup").data
+        client.put(f"/api/activities/{items[0]['activity_id']}", json={"name": "Running"})
+        client.put(f"/api/log/{items[0]['id']}", json={"minutes": 45})
+        client.put(f"/api/entry/{ago(1)}", json={"log": "rested instead"})
+        client.delete(f"/api/log/{items[1]['id']}")
+        before = dump(db_path, ["entries", "activities", "activity_log"])
+        res = self.restore(client, z, "merge")
+        assert (res["days_added"], res["activities_added"]) == (0, 0) and res["days_kept"] == 30
+        after = dump(db_path, ["entries", "activities", "activity_log"])
+        assert after["activity_log"][:29] == before["activity_log"] and after["activities"] == before["activities"]
+
+    def test_legacy_dates_without_zeros_are_repaired(self, tmp_path, client, db_path):
+        old = str(tmp_path / "old.db")
+        legacy_db(old, days=1)
+        c = sqlite3.connect(old)
+        c.executemany("INSERT INTO entries (date, log, dinner) VALUES (?,?,?)", [
+            ("2020-1-5", "loose", "rice"), ("2020-01-05", "strict", None), ("2020-3-1", "alone", None)])
+        c.execute("INSERT INTO phases (name, start_date, end_date) VALUES ('Odd', '2020-2-1', '2020-3-1')")
+        c.commit()
+        c.close()
+        raw = open(old, "rb").read()
+        logger_app.DB_PATH = old
+        logger_app.startup()
+        assert not logger_app._PROBLEM["kind"]
+        one = client.get("/api/entry/2020-01-05").json
+        assert one["log"] == "strict\n\nloose" and one["dinner"] == "rice"
+        assert client.get("/api/entry/2020-03-01").json["log"] == "alone"
+        assert [p["start_date"] for p in client.get("/api/phases").json if p["name"] == "Odd"] == ["2020-02-01"]
+        for url in ("/api/calendar", "/api/patterns?range=all", "/api/review/2020", "/api/rings"):
+            assert client.get(url).status_code == 200, url
+        # The copy made before the upgrade still holds the old spelling; it must open too.
+        name = next(b["name"] for b in logger_app.list_backups() if b["kind"] == "before-upgrade")
+        z = open(os.path.join(logger_app.backup_dir(), name), "rb").read()
+        logger_app.DB_PATH = db_path
+        for data in (z, raw):
+            t = upload(client, data, "b.zip").json
+            client.post("/api/data/apply", json={"token": t["token"], "mode": "replace"})
+            assert client.get("/api/entry/2020-01-05").json["log"] == "strict\n\nloose"
+
+    def test_unreadable_dates_are_set_aside_not_lost(self, tmp_path, client):
+        old = str(tmp_path / "old.db")
+        legacy_db(old, days=2)
+        c = sqlite3.connect(old)
+        c.execute("INSERT INTO entries (date, log) VALUES ('sometime', 'keep me')")
+        c.commit()
+        c.close()
+        logger_app.DB_PATH = old
+        logger_app.startup()
+        assert not logger_app._PROBLEM["kind"] and client.get("/api/calendar").status_code == 200
+        assert [r[1] for r in dump(old, ["unreadable_entries"])["unreadable_entries"]] == ["keep me"]
+        z = client.get("/api/download/backup").data
+        assert upload(client, z, "b.zip").json["contents"]["days"] == 2
+
+    def test_two_journals_in_one_folder_keep_separate_copies(self, tmp_path, client):
+        dirs = set()
+        for name in ("logger.db", "logger_prod.db"):
+            logger_app.DB_PATH = str(tmp_path / name)
+            logger_app.init_db()
+            log(client, "Reading", ago(0))
+            logger_app.auto_backup()
+            assert [b["kind"] for b in logger_app.list_backups()] == ["auto"]
+            dirs.add(logger_app.backup_dir())
+        assert len(dirs) == 2
+
+    def test_a_copy_from_the_future_does_not_push_out_the_others(self, client):
+        log(client, "Reading", ago(0))
+        os.makedirs(logger_app.backup_dir(), exist_ok=True)
+        names = [f"logger-auto-{ago(n)}-120000.zip" for n in [-1, *range(1, 12)]]
+        for n in names:
+            open(os.path.join(logger_app.backup_dir(), n), "wb").close()
+        for _ in range(16):
+            logger_app.auto_backup()
+        have = [b["name"] for b in logger_app.list_backups()]
+        assert len(have) == 13 and set(names) < set(have)
+
+    @pytest.mark.parametrize("error", [sqlite3.OperationalError("database or disk is full"),
+                                       sqlite3.OperationalError("database is locked"), OSError(28, "No space left on device")])
+    def test_a_full_disk_is_not_reported_as_damage(self, tmp_path, client, monkeypatch, error):
+        old = str(tmp_path / "old.db")
+        legacy_db(old, days=3)
+        before = open(old, "rb").read()
+        logger_app.DB_PATH = old
+        with monkeypatch.context() as m:
+            def full(*a, **k):
+                raise error
+            m.setattr(logger_app, "write_backup", full)
+            logger_app.startup()
+            page = client.get("/").data.decode()
+            assert "Try again" in page and "Start empty" not in page and "damaged" not in page
+            assert client.post("/api/recovery", json={}).status_code == 409
+            assert open(old, "rb").read() == before
+        assert b"Try again" not in client.get("/").data          # cleared: opens by itself
+        assert client.get(f"/api/entry/{ago(0)}").json["log"].startswith("Déjà vu")
+
+    def test_csv_rows_that_would_lose_text_are_reported(self, client):
+        r = upload(client, "date,log\n2024-01-01,Went to the shop, then home\n2024-01-02,one\n2024-01-02,two\n".encode(), "d.csv").json
+        assert r["rows"] == 1 and r["problem_count"] == 2
+        assert "columns" in r["problems"][0] and "more than once" in r["problems"][1]
+
+    def test_own_export_comes_back_in_either_order(self, client, db_path):
+        client.put("/api/entry/2024-01-01", json={"log": "x" * 200_000, "gerd": "mild", "alcohol": "0"})
+        client.put("/api/entry/2024-01-02", json={"gerd": "only this"})
+        log(client, "Reading", "2024-01-01", minutes=20)
+        z = zipfile.ZipFile(io.BytesIO(client.get("/api/download/csv").data))
+        want = client.get("/api/entry/2024-01-01").json, client.get("/api/entry/2024-01-02").json
+        for order in (("activities.csv", "days.csv"), ("days.csv", "activities.csv")):
+            client.delete("/api/entry/2024-01-01"), client.delete("/api/entry/2024-01-02")
+            for name in order:
+                r = upload(client, z.read(name), name).json
+                assert r["problem_count"] == 0
+                client.post("/api/data/apply", json={"token": r["token"], "mode": "import"})
+            got = client.get("/api/entry/2024-01-01").json, client.get("/api/entry/2024-01-02").json
+            for a, b in zip(want, got):
+                assert {k: v for k, v in a.items() if not k.endswith("_at")} == {k: v for k, v in b.items() if not k.endswith("_at")}
+            assert [x["minutes"] for x in client.get("/api/day/2024-01-01").json["log"]] == [20]
+
+    def test_filling_blanks_never_changes_what_is_there(self, client):
+        client.put("/api/entry/2024-01-01", json={"log": "mine", "gerd": "hidden", "alcohol": "0"})
+        client.put("/api/entry/2024-01-02", json={"gerd": "hidden too"})
+        rows = "date,log,dinner,alcohol,gerd,quiet\n2024-01-01,theirs,soup,3,bad,1\n2024-01-02,theirs,,,bad,\n"
+        t = upload(client, rows.encode(), "d.csv").json["token"]
+        client.post("/api/data/apply", json={"token": t, "mode": "import"})
+        a, b = client.get("/api/entry/2024-01-01").json, client.get("/api/entry/2024-01-02").json
+        assert (a["log"], a["dinner"], a["alcohol"], a["gerd"], a["quiet"]) == ("mine", "soup", "0", "hidden", 0)
+        assert (b["log"], b["gerd"]) == ("theirs", "hidden too")
+
+    def test_review_never_says_grew_when_the_count_fell(self, client):
+        y = TODAY.year - 1
+        day = lambda yr, n: iso(date(yr, 1, 1) + timedelta(days=n))
+        for n in range(300):
+            client.put(f"/api/entry/{day(y - 1, n)}", json={"log": "x"})
+        for n in range(80):
+            client.put(f"/api/entry/{day(y, n)}", json={"log": "x"})
+        for n in range(60):
+            log(client, "Running", day(y - 1, n))
+        for n in range(40):
+            log(client, "Running", day(y, n))
+        text = " ".join(o["text"] for o in client.get(f"/api/review/{y}").json["observations"])
+        assert "grew" not in text and "faded" not in text
+
+    def test_every_view_counts_words_the_same_way(self, client):
+        text = "one\ttwo\r\nthree\n\n\nfour   five \u00a0 six"
+        client.put(f"/api/entry/{ago(0)}", json={"log": text})
+        n = len(text.split())
+        assert client.get("/api/rings").json["days"][0][1] == n
+        assert client.get("/api/patterns?range=all").json["words"] == n
+        assert client.get(f"/api/review/{TODAY.year}").json["words"] == n
+
+    def test_undoing_a_removal_restores_the_same_record(self, client):
+        a, b = log(client, "Run", ago(0), minutes=30, note="hills"), log(client, "Reading", ago(0))
+        client.put(f"/api/entry/{ago(0)}", json={"log": "written before"})
+        client.delete(f"/api/log/{a['id']}")
+        client.put(f"/api/activities/{a['activity_id']}", json={"name": "Running"})
+        client.put(f"/api/entry/{ago(0)}", json={"log": "written after"})
+        client.post("/api/log", json={k: a[k] for k in ("id", "date", "activity_id", "name", "minutes", "start_time", "note")})
+        d = client.get(f"/api/day/{ago(0)}").json
+        assert [(x["id"], x["name"], x["note"]) for x in d["log"]] == [(a["id"], "Running", "hills"), (b["id"], "Reading", None)]
+        assert d["entry"]["log"] == "written after"
+        again = client.post("/api/log", json={"id": b["id"], "date": ago(0), "name": "Reading"}).json["item"]
+        assert again["id"] not in (a["id"], b["id"])              # an id in use is never taken over
+        far = client.post("/api/log", json={"id": 10 ** 15, "date": ago(0), "name": "Reading"}).json["item"]
+        assert far["id"] < 100
+
+    def test_a_request_finishes_in_the_journal_it_started_on(self, client, db_path, monkeypatch):
+        client.post("/api/demo", json={})
+        real = logger_app._entry_values
+        def leave_first(d):
+            logger_app.end_demo()
+            return real(d)
+        monkeypatch.setattr(logger_app, "_entry_values", leave_first)
+        logger_app.app.config["TESTING"] = False
+        client.put(f"/api/entry/{ago(0)}", json={"log": "meant for the demo"}, headers={"X-Logger-Mode": "demo"})
+        assert dump(db_path, ["entries"])["entries"] == []
+
+
+class TestCalendarAndBankFiles:
+    ICS = ("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:x\r\nBEGIN:VEVENT\r\nUID:1\r\nDTSTART:20240203T180000\r\n"
+           "DTEND:20240203T190000\r\nSUMMARY:Choir\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n")
+
+    def send(self, client, text, name):
+        return client.post("/api/import", data={"file": (io.BytesIO(text.encode()), name)}, content_type="multipart/form-data")
+
+    def day(self, client, ds):
+        return client.get(f"/api/events/{ds}").json["events"]
+
+    @pytest.mark.parametrize("name, text", [("a.csv", "a,b\n1,2\n"), ("a.csv", ""), ("a.ics", "hello"), ("a.ics", ""),
+                                            ("a.ics", "BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n"), ("a.pdf", "x")])
+    def test_useless_files_are_explained_and_leave_no_trace(self, client, name, text):
+        r = self.send(client, text, name)
+        assert r.status_code == 400 and len(r.json["error"]) > 20 and "internal" not in r.json["error"]
+        assert client.get("/api/import/log").json == []
+
+    def test_same_file_twice_adds_nothing(self, client):
+        card = "Date,Description,Amount\n02/03/2024,CAFE,4.50\n02/03/2024,CAFE,4.50\n"
+        assert [self.send(client, self.ICS, "Work.ics").json["count"] for _ in range(2)] == [1, 0]
+        assert [self.send(client, card, "card.csv").json["count"] for _ in range(2)] == [2, 0]
+        assert self.send(client, card + "02/04/2024,BOOKS,12\n", "card.csv").json["count"] == 1
+        evs = self.day(client, "2024-02-03")
+        assert sorted(e["title"] for e in evs) == ["Cafe", "Cafe", "Choir"]
+        assert next(e for e in evs if e["title"] == "Choir")["metadata"]["calendar"] == "Work"
+
+    @pytest.mark.parametrize("sign", [1, -1])
+    def test_purchases_are_spending_whichever_sign_the_bank_uses(self, client, sign):
+        rows = [("02/03/2024", "CAFE", 4.5), ("02/03/2024", "BOOKS", 20), ("02/03/2024", "GROCER", 31), ("02/03/2024", "BOOKS", -20),
+                ("02/03/2024", "AUTOMATIC PAYMENT - THANK YOU", -900)]
+        self.send(client, "Transaction Date,Description,Amount\n" + "".join(f"{d},{t},{a * sign}\n" for d, t, a in rows), "card.csv")
+        assert sorted(e["metadata"]["amount"] for e in self.day(client, "2024-02-03")) == [-20, 4.5, 20, 31]
 
 
 class TestDemoIsolation:

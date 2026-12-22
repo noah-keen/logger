@@ -1,0 +1,30 @@
+# Exact versions the released apps are built with.
+Flask==3.1.3
+Werkzeug==3.1.9
+Jinja2==3.1.6
+MarkupSafe==3.0.4
+itsdangerous==2.2.0
+click==8.5.1
+blinker==1.9.0
+icalendar==7.3.3
+python-dateutil==4.0.0
+tzdata==2026.6
+certifi==2026.11.20
+pywebview==6.2.1
+proxy_tools==0.1.0
+bottle==0.13.5
+typing_extensions==4.16.0
+pyobjc-core==13.1; sys_platform == "darwin"
+pyobjc-framework-Cocoa==13.1; sys_platform == "darwin"
+pyobjc-framework-Quartz==13.1; sys_platform == "darwin"
+pyobjc-framework-Security==13.1; sys_platform == "darwin"
+pyobjc-framework-UniformTypeIdentifiers==13.1; sys_platform == "darwin"
+pyobjc-framework-WebKit==13.1; sys_platform == "darwin"
+pyinstaller==6.22.3
+pyinstaller-hooks-contrib==2026.11
+pythonnet==3.2.1; sys_platform == "win32"
+clr_loader==0.3.1; sys_platform == "win32"
+cffi==2.1.1; sys_platform == "win32"
+pycparser==3.12; sys_platform == "win32"
+pywin32-ctypes==0.2.3; sys_platform == "win32"
+pefile==2024.8.26; sys_platform == "win32"
