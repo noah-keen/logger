@@ -10,6 +10,7 @@ Run for development:  python app.py [--port PORT]   then open http://localhost:8
 import os
 import re
 import csv
+import functools
 import hmac
 import io
 import json
@@ -20,6 +21,7 @@ import ssl
 import sys
 import tempfile
 import time
+import unicodedata
 import hashlib
 import urllib.parse
 import urllib.request
@@ -106,9 +108,9 @@ def db():
 # to be safe on a database that already has some of the tables.
 
 DEFAULT_CATEGORIES = [
-    ('Work', '#4F6D8C'), ('Making', '#C08A2B'), ('Learning', '#7C5A8E'),
-    ('Movement', '#4E8A4A'), ('People', '#B5573A'), ('Play', '#2F8C87'),
-    ('Home', '#8A6A4F'), ('Out and about', '#A8476B'),
+    ('Work', '#2F6FBE'), ('Making', '#D9920A'), ('Learning', '#7A4FBF'),
+    ('Movement', '#6BA02A'), ('People', '#B23A2E'), ('Play', '#0A9C93'),
+    ('Home', '#9C5A1E'), ('Out and about', '#C4408A'),
 ]
 FIELD_KEYS = ('log', 'breakfast', 'lunch', 'dinner', 'alcohol', 'calories',
               'weight', 'workout', 'wellness', 'sex')
@@ -364,7 +366,7 @@ def _guard():
     # other way round, even if an autosave was still in flight at the switch.
     mode = request.headers.get('X-Logger-Mode')
     if request.method != 'GET' and mode and mode != ('demo' if _DEMO['path'] else 'personal'):
-        return jsonify({'error': 'Logger switched journals. Reload and try again.'}), 409
+        return jsonify({'error': 'Logger switched journals. Reload and try again.', 'reload': True}), 409
     if _PROBLEM['kind'] and request.path.startswith('/api/') and not request.path.startswith('/api/recovery'):
         return jsonify({'error': 'The journal could not be opened.'}), 503
 
@@ -1017,12 +1019,45 @@ def _ssl_ctx():
 _SSL_CTX = _ssl_ctx()
 
 
+@functools.lru_cache(maxsize=1)
+def _cities():
+    with open(os.path.join(app.static_folder, 'map', 'cities.json'), encoding='utf-8') as f:
+        return [(_plain(' '.join((n, a, c))), _plain(n), n, a, c, lat, lng)
+                for n, a, c, lat, lng in json.load(f)]
+
+
+def _plain(s):
+    """Lower case without accents or punctuation, so 'Sao Paulo' finds São Paulo."""
+    s = ''.join(c for c in unicodedata.normalize('NFKD', s or '') if not unicodedata.combining(c))
+    return re.sub(r'[^\w]+', ' ', s.lower()).strip()
+
+
+def _find_city(q):
+    words = _plain(q).split()
+    if not words:
+        return []
+    full = ' '.join(words)
+    # Every word must start a word of "city region country"; the list is in
+    # order of population, so the best known of several namesakes comes first.
+    hits = [c for c in _cities() if all(re.search(r'\b' + re.escape(w), c[0]) for w in words)]
+    hits.sort(key=lambda c: (c[1] != full, not c[1].startswith(words[0])))
+    return [{'address': ', '.join(dict.fromkeys(x for x in (n, a, c) if x)), 'lat': lat, 'lng': lng}
+            for _, _, n, a, c, lat, lng in hits[:6]]
+
+
 @app.route('/api/geocode')
 def geocode():
-    """Proxy to OpenStreetMap Nominatim so we can send a proper User-Agent."""
+    """Find a place by name.
+
+    Offline by default: a list of about 7,300 towns and cities ships with the
+    app.  Only when the user turns on street maps does the search go to
+    OpenStreetMap Nominatim, proxied so we can send a proper User-Agent.
+    """
     q = (request.args.get('q') or '').strip()
     if len(q) < 3:
         return jsonify([])
+    if not _settings()['map_online']:
+        return jsonify(_find_city(q))
     # ponytail: single global 1 req/s gate per Nominatim's usage policy.
     # Single-user app, so a process-wide sleep is enough; swap for a real
     # rate limiter if this ever serves more than one browser.
@@ -1037,8 +1072,8 @@ def geocode():
     try:
         with urllib.request.urlopen(req, timeout=10, context=_SSL_CTX) as r:
             data = json.loads(r.read().decode())
-    except Exception as e:
-        return jsonify({'error': f'geocoding failed: {e}'}), 502
+    except Exception:
+        return jsonify(_find_city(q))      # no connection: the built-in list still works
     return jsonify([
         {'address': d.get('display_name', ''),
          'lat': float(d['lat']), 'lng': float(d['lon'])}
@@ -1687,9 +1722,10 @@ def patterns():
     # well; otherwise a "drop" may only mean the journal wasn't being kept.
     comparable = bool(prev_tracked and p_start >= first and
                       len(prev_tracked) >= 0.5 * max(1, len(tracked)))
-    dow_days = [0] * 7
+    dow_days, bucket_tracked = [0] * 7, [0] * len(buckets)
     for d in tracked:
         dow_days[(date.fromisoformat(d).weekday() + 1) % 7] += 1
+        bucket_tracked[pos[key(d)]] += 1
     drinks = Counter()
     for f in fields:
         if f['alcohol'] not in (None, ''):
@@ -1704,8 +1740,8 @@ def patterns():
         'prev': {'from': p_start, 'to': p_end, 'tracked': len(prev_tracked), 'comparable': comparable} if p_start else None,
         'times': times, 'minutes': minutes, 'timed': timed,
         'words': words['words'], 'written_days': words['days'],
-        'unit': unit, 'buckets': buckets, 'activities': out,
-        'categories': [{'id': c, 'name': cats[c]['name'] if c else 'Uncategorised',
+        'unit': unit, 'buckets': buckets, 'bucket_tracked': bucket_tracked, 'activities': out,
+        'categories': [{'id': c, 'name': cats[c]['name'] if c else 'No category',
                         'color': cats[c]['color'] if c else None, 'counts': v, 'total': sum(v)}
                        for c, v in sorted(by_cat.items(), key=lambda kv: -sum(kv[1]))],
         'dow': [{'items': dow_items[i], 'tracked': dow_days[i]} for i in range(7)],
@@ -1753,7 +1789,8 @@ def activity_history(aid):
         'minutes': sum(timed), 'timed': len(timed), 'longest_minutes': max(timed, default=None),
         'run': longest_run(days), 'current_run': current_run(days, today),
         'gap': longest_gap(days, tracked), 'dow': dow, 'tracked_dow': tracked_dow,
-        'tracked_since_first': len(since), 'together': [dict(r) for r in together],
+        'tracked_since_first': len(since),
+        'tracked_days': [t for t in tracked if days and t >= days[0][:4]], 'together': [dict(r) for r in together],
         'notes': [{'date': r['date'], 'note': r['note'], 'minutes': r['minutes']}
                   for r in reversed(rows) if r['note']][:12],
     })
@@ -1770,7 +1807,7 @@ _WORDS = ("(CASE WHEN trim(coalesce(log,'')) = '' THEN 0 ELSE "
 
 @app.route('/api/rings')
 def rings():
-    """Every tracked day up to today: [date, words written, things logged, top category]."""
+    """Every tracked day up to today: [date, words written, [[category, things logged], …]]."""
     today = date.today().isoformat()
     with db() as conn:
         cats = [dict(r) for r in conn.execute('SELECT id, name, color FROM categories ORDER BY position, id')]
@@ -1783,7 +1820,7 @@ def rings():
         for r in conn.execute(f'SELECT date, {_WORDS} AS w FROM entries WHERE {CONTENT_FILTER} AND date <= ? '
                               'ORDER BY date', (today,)):
             c = per_day.get(r['date'], Counter())
-            days.append([r['date'], r['w'], sum(c.values()), c.most_common(1)[0][0] if c else None])
+            days.append([r['date'], r['w'], c.most_common()])
     return jsonify({'today': today, 'categories': cats, 'days': days})
 
 
@@ -1905,19 +1942,22 @@ def review(year):
         months[int(d[5:7]) - 1]['words'] += w
 
     # ── Observations: each is one checkable fact with the days behind it ──
+    # A handful of days supports no claims about a year, and a tie has no winner.
     notes = []
     note = lambda text, **link: notes.append({'text': text, 'link': link or None})
-    if ranked:
+    if ranked and len(tracked) >= 10:
         top = ranked[0]
         n, share = len(top['_d']), len(top['_d']) / len(tracked)
-        frac = ('nearly every tracked day' if share >= .9 else 'more than three days in four' if share > .75
-                else 'more than half of tracked days' if share > .5 else 'more than one tracked day in three' if share > 1 / 3
-                else 'more than one tracked day in five' if share > .2 else '')
-        note(f"{top['name']} was the thing you logged most: {_n(n, 'day')}" + (f', {frac}.' if frac else '.'), activity=top['id'])
-        if per_day:
+        frac = ('nearly every recorded day' if share >= .9 else 'more than three days in four' if share > .75
+                else 'more than half of recorded days' if share > .5 else 'more than one recorded day in three' if share > 1 / 3
+                else 'more than one recorded day in five' if share > .2 else '')
+        if len(ranked) == 1 or n > len(ranked[1]['_d']):
+            note(f"{top['name']} was the thing you logged most: {_n(n, 'day')}" + (f', {frac}.' if frac else '.'), activity=top['id'])
+        by_month = sorted((m['items'] for m in months), reverse=True)
+        if by_month[1] and by_month[0] > by_month[1]:
             best = max(range(12), key=lambda m: months[m]['items'])
             note(f"{_MONTHS[best]} was your fullest month, with {_n(months[best]['items'], 'thing')} logged over "
-                 f"{_n(months[best]['tracked'], 'tracked day')}.",
+                 f"{_n(months[best]['tracked'], 'recorded day')}.",
                  **{'from': f'{y}-{best + 1:02d}-01', 'to': (date(year + best // 11, (best + 1) % 12 + 1, 1) - _DAY).isoformat()
                     if (year < 9999 or best < 11) else f'{y}-12-31'})
         # Year-on-year movement needs two properly tracked, finished-enough years.
@@ -1952,12 +1992,14 @@ def review(year):
         runs = [(longest_run(sorted(a['_d'])), a) for a in ranked]
         run, a = max(runs, key=lambda t: t[0]['days'])
         if run['days'] >= 4:
-            note(f"Your longest run was {a['name']}: {run['days']} days in a row, "
+            tied = sum(t[0]['days'] == run['days'] for t in runs) > 1
+            note(f"{'Nothing ran longer than' if tied else 'Your longest run was'} {a['name']}: {run['days']} days in a row, "
                  f"{_nice(run['start'])} to {_nice(run['end'])}.", activity=a['id'])
         big, n = max(per_day.items(), key=lambda t: (t[1], t[0]))
         if n >= 4:
-            note(f'The fullest single day was {_nice(big, dow=True)}, with {n} things logged.', date=big)
-    if words:
+            tied = sum(v == n for v in per_day.values()) > 1
+            note(f"The most you logged in one day was {n} things, {'most recently ' if tied else ''}on {_nice(big, dow=True)}.", date=big)
+    if len(words) >= 5:
         total, longest = sum(words.values()), max(words, key=words.get)
         note(f"You wrote {_n(total, 'word')} over {_n(len(words), 'day')}. The longest entry, "
              f"{_n(words[longest], 'word')}, is from {_nice(longest, dow=True)}.", date=longest)
@@ -1977,7 +2019,7 @@ def review(year):
         'activities': [{**{k: v for k, v in a.items() if k != '_d'}, 'days': len(a['_d']),
                         'prev_days': len(prev_days[a['id']]), 'new': first_ever[a['id']][:4] == y and first < start}
                        for a in ranked],
-        'weeks': [{'id': c, 'name': names[c]['name'] if c else 'Uncategorised',
+        'weeks': [{'id': c, 'name': names[c]['name'] if c else 'No category',
                    'color': names[c]['color'] if c else None, 'counts': v}
                   for c, v in sorted(week_cat.items(), key=lambda kv: -sum(kv[1]))],
         'observations': notes, 'phases': phases, 'moves': moves,
@@ -2041,6 +2083,13 @@ def backups_route():
             return jsonify({'error': 'Leave the demo first; the demo is not backed up.'}), 409
         create_backup('manual')
     return jsonify({'folder': backup_dir(), 'backups': list_backups()})
+
+
+@app.route('/api/backups/<name>')
+def backup_file(name):
+    if name not in {b['name'] for b in list_backups()}:
+        return jsonify({'error': 'that copy is no longer there'}), 404
+    return send_file(os.path.join(backup_dir(), name), as_attachment=True)
 
 
 # Tables copied by a restore, parents before children.  Anything else found in

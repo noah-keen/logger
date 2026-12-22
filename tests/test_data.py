@@ -322,6 +322,40 @@ class TestStatisticsByHand:
         client.put(f"/api/entry/{ago(1)}", json={"log": "  one two\nthree  four\n\nfive "})
         assert client.get("/api/rings").json["days"][0][1] == 5
 
+    def test_no_claims_about_a_year_from_a_few_days(self, client):
+        for n in range(3):
+            client.post("/api/log", json={"date": ago(n), "name": "Reading"})
+        assert all(r["text"].startswith("You wrote") for r in client.get(f"/api/review/{TODAY.year}").json["observations"])
+
+
+class TestPlaceSearch:
+    """Address search must work with no connection and send nothing unless asked."""
+
+    @pytest.fixture(autouse=True)
+    def no_network(self, monkeypatch):
+        def refuse(*a, **k):
+            raise AssertionError("tried to use the network")
+        monkeypatch.setattr(logger_app.urllib.request, "urlopen", refuse)
+
+    @pytest.mark.parametrize("q, want", [
+        ("duluth", "Duluth, Minnesota"), ("portland maine", "Portland, Maine"), ("Portland, Oregon", "Portland, Oregon"),
+        ("sao paulo", "São Paulo"), ("REYKJAV", "Reykjav"), ("tokyo", "Tokyo")])
+    def test_offline(self, client, q, want):
+        first = client.get("/api/geocode", query_string={"q": q}).json[0]
+        assert first["address"].startswith(want), first
+        assert -90 <= first["lat"] <= 90 and -180 <= first["lng"] <= 180
+
+    def test_nonsense_finds_nothing(self, client):
+        assert client.get("/api/geocode?q=zzqx").json == []
+        assert client.get("/api/geocode?q=%2B%2B%2B").json == []
+
+    def test_lost_connection_falls_back(self, client, monkeypatch):
+        client.put("/api/settings", json={"map_online": True})
+        def down(*a, **k):
+            raise OSError("offline")
+        monkeypatch.setattr(logger_app.urllib.request, "urlopen", down)
+        assert client.get("/api/geocode?q=lisbon").json[0]["address"].startswith("Lisbon")
+
 
 class TestStatisticsByRecount:
     """Recount the demo journal the slow, obvious way and compare."""

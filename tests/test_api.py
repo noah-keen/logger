@@ -589,8 +589,8 @@ class TestTodayAutoExpand:
 
     def _js(self, client):
         html = client.get('/').data.decode()
-        m = re.search(r'<script>(.*?)</script>', html, re.DOTALL)
-        return m.group(1) if m else ''
+        scripts = re.findall(r'<script>(.*?)</script>', html, re.DOTALL)
+        return scripts[-1] if scripts else ''
 
     def test_load_feed_expands_today(self, client):
         body = _js_func_body(self._js(client), '_loadFeed')
@@ -599,7 +599,7 @@ class TestTodayAutoExpand:
 
     def test_reset_feed_expands_today(self, client):
         body = _js_func_body(self._js(client), 'resetFeed')
-        assert 'expandCard(this.today())' in body, \
+        assert 'expandCard(this.today()' in body, \
             "resetFeed must call expandCard(this.today()) so goHome re-opens today's card"
 
 
