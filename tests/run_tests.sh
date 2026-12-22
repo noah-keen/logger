@@ -26,5 +26,9 @@ echo "=== Drawer navigation ID scoping ==="
 node tests/test_drawer_nav.js
 
 echo ""
+echo "=== Map arc + chronology helpers ==="
+node tests/test_map_arc.js
+
+echo ""
 echo "=== API tests ==="
 pytest tests/test_api.py -v --tb=short

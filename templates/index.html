@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Logger</title>
+  <title>{% if 'prod' not in db_name %}TEST — {% endif %}Logger</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Lora:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Raleway:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <style>
@@ -941,6 +941,100 @@
     .ph-empty-msg { text-align: center; padding: 70px 20px; font-family: 'Lora', serif; font-size: 15px; color: var(--muted); font-style: italic; }
     .ph-new-row .ph-row-header { cursor: default; }
 
+
+    /* ── Map view ─────────────────────────────────────────────────── */
+    #map-view { display: none; flex-direction: column; height: 100%; overflow: hidden; padding-top: 58px; }
+    #mp-body { flex: 1; display: flex; min-height: 0; }
+    #mp-panel { width: 340px; flex-shrink: 0; overflow-y: auto; padding: 18px 16px 40px; border-right: 1.5px solid var(--border); background: var(--bg); }
+    #mp-panel::-webkit-scrollbar { width: 5px; }
+    #mp-panel::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    #mp-map-wrap { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    #mp-map { flex: 1; min-height: 0; background: var(--bg2); }
+
+    /* Timeline scrubber under the map */
+    #mp-timeline { display: flex; align-items: center; gap: 12px; flex-shrink: 0; padding: 24px 14px 9px; border-top: 1.5px solid var(--border); background: var(--bg); }
+    #mp-tl-track { flex: 1; min-width: 0; position: relative; }
+    .mp-tl-btn { width: 30px; height: 30px; flex-shrink: 0; border-radius: 50%; border: 1.5px solid var(--border); background: var(--card); color: var(--text); font-size: 11px; line-height: 1; cursor: pointer; }
+    .mp-tl-btn:hover { border-color: var(--accent); color: var(--accent); }
+    #mp-tl-range { display: block; width: 100%; accent-color: var(--accent); cursor: pointer; }
+    .mp-tl-date { position: absolute; bottom: 100%; margin-bottom: 1px; transform: translateX(-50%); pointer-events: none; font-family: 'Raleway', sans-serif; font-size: 11px; letter-spacing: 0.06em; color: var(--text2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .mp-tl-speeds { display: flex; gap: 4px; flex-shrink: 0; }
+    .mp-tl-sp { font-family: 'Raleway', sans-serif; font-size: 9.5px; letter-spacing: 0.05em; padding: 4px 7px; border-radius: 6px; border: 1.5px solid var(--border); background: var(--card); color: var(--muted); cursor: pointer; }
+    .mp-tl-sp:hover { color: var(--text2); }
+    .mp-tl-sp.sel { border-color: var(--accent); color: var(--accent); }
+    .mp-msg { padding: 60px 24px; text-align: center; font-family: 'Lora', serif; font-size: 14px; color: var(--muted); font-style: italic; line-height: 1.6; }
+
+    /* Person row: the coloured dot doubles as the show/hide toggle */
+    .mp-eye { width: 16px; height: 16px; border-radius: 50%; flex-shrink: 0; cursor: pointer; border: 2px solid transparent; box-shadow: 0 1px 4px rgba(0,0,0,0.20); transition: transform 0.12s, opacity 0.12s; }
+    .mp-eye:hover { transform: scale(1.18); }
+    .mp-eye.mp-off { background: transparent !important; border-color: var(--muted); box-shadow: none; }
+    .mp-count { font-family: 'Raleway', sans-serif; font-size: 10px; letter-spacing: 0.05em; color: var(--muted); white-space: nowrap; }
+
+    /* Place rows inside an expanded person */
+    .mp-place { border: 1.5px solid var(--border); border-radius: 8px; background: var(--bg); margin-bottom: 7px; overflow: hidden; }
+    .mp-place.mp-open { border-color: var(--accent); }
+    .mp-place-head { display: flex; align-items: baseline; gap: 8px; padding: 9px 11px; cursor: pointer; }
+    .mp-place-n { font-family: 'Raleway', sans-serif; font-size: 9px; font-weight: 700; color: #fff; background: var(--muted); border-radius: 50%; width: 16px; height: 16px; line-height: 16px; text-align: center; flex-shrink: 0; align-self: center; }
+    .mp-place-name { font-family: 'Lora', serif; font-size: 13px; color: var(--text); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .mp-place-dates { font-family: 'Raleway', sans-serif; font-size: 9.5px; color: var(--muted); white-space: nowrap; }
+    .mp-place-body { display: none; border-top: 1.5px solid var(--border); padding: 12px 11px 10px; }
+    .mp-place.mp-open .mp-place-body { display: block; }
+    .mp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-bottom: 10px; }
+    .mp-grid .ph-field { min-width: 0; }
+    .mp-grid .mp-wide { grid-column: 1 / -1; }
+    .ph-field select { font-family: 'Lora', serif; font-size: 13px; background: var(--bg); border: 1.5px solid var(--border); border-radius: var(--radius); padding: 7px 9px; color: var(--text); outline: none; width: 100%; }
+    .ph-field select:focus { border-color: var(--accent); }
+
+    /* Address search */
+    .mp-geo-list { border: 1.5px solid var(--border); border-radius: var(--radius); background: var(--card); margin-top: 5px; max-height: 168px; overflow-y: auto; }
+    .mp-geo-list:empty { display: none; }
+    .mp-geo-item { font-family: 'Lora', serif; font-size: 12px; line-height: 1.45; padding: 7px 9px; cursor: pointer; border-bottom: 1px solid var(--border); color: var(--text2); }
+    .mp-geo-item:last-child { border-bottom: none; }
+    .mp-geo-item:hover { background: var(--accent-bg); color: var(--text); }
+    .mp-geo-note { font-family: 'Raleway', sans-serif; font-size: 9.5px; color: var(--muted); margin-top: 4px; min-height: 12px; }
+    .mp-geo-note.mp-err { color: var(--bad); }
+
+    /* Leaflet popup restyled to match the paper palette */
+    #mp-map .leaflet-popup-content-wrapper { background: var(--card); border-radius: 10px; box-shadow: 0 4px 18px rgba(0,0,0,0.16); }
+    #mp-map .leaflet-popup-content { margin: 12px 14px; font-family: 'Lora', serif; color: var(--text); }
+    #mp-map .leaflet-popup-tip { background: var(--card); }
+    .mp-pop-name { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+    .mp-pop-addr { font-family: 'Raleway', sans-serif; font-size: 10.5px; color: var(--muted); line-height: 1.45; margin-bottom: 6px; max-width: 220px; }
+    .mp-pop-dates { font-family: 'Raleway', sans-serif; font-size: 10.5px; color: var(--text2); letter-spacing: 0.03em; }
+    .mp-pop-link { font-family: 'Raleway', sans-serif; font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); cursor: pointer; display: inline-block; margin-top: 8px; }
+    .mp-pop-link:hover { text-decoration: underline; }
+    /* Drop the basemap back to a quiet grey so the pins and yarn are the only
+       colour on screen.  Cheaper than hosting a styled tile set. */
+    #mp-map .leaflet-tile-pane { filter: grayscale(0.9) contrast(0.82) brightness(1.12); }
+    #mp-map .mp-pin { background: none; border: none; }
+    #mp-map .mp-pin:hover .mp-pin-label { visibility: visible !important; }  /* beats the inline hide */
+    .mp-pin-wrap { position: relative; width: 26px; height: 38px; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.34)); }
+    .mp-pin-label { position: absolute; top: 39px; left: 50%; transform: translateX(-50%); white-space: nowrap; pointer-events: none;
+                    font-family: 'Raleway', sans-serif; font-size: 11px; font-weight: 600; letter-spacing: 0.02em; color: var(--text);
+                    background: var(--card); border: 1px solid var(--border); border-radius: 9px; padding: 2px 7px; box-shadow: 0 2px 7px rgba(0,0,0,0.22); }
+    /* Dashes crawl from the old home to the new one. Slow on purpose: it reads
+       as direction, not as motion competing with the pins. */
+    .mp-yarn, .mp-yarn-base { vector-effect: non-scaling-stroke; }
+    /* Crawl and hue cycle run on their own clocks, so a dash drifts through the
+       rainbow as it travels.  CSS `stroke` outranks Leaflet's stroke attribute,
+       so the person's colour survives on the solid base strand underneath. */
+    .mp-yarn { stroke-dasharray: 2 10; animation: mp-crawl 2.6s linear infinite,
+                                                  mp-rainbow 11s linear infinite; }
+    @keyframes mp-crawl { to { stroke-dashoffset: -12; } }
+    @keyframes mp-rainbow {
+      0%   { stroke: #c0392b; }  17%  { stroke: #cf7726; }  33%  { stroke: #c2a20c; }
+      50%  { stroke: #2f9159; }  67%  { stroke: #2c72c4; }  83%  { stroke: #7a4fa8; }
+      100% { stroke: #c0392b; } }
+    @media (prefers-reduced-motion: reduce) { .mp-yarn { animation: none; } }
+    /* Two people move in together: the pin they now share bounces once. */
+    .mp-pin.mp-merge .mp-pin-wrap { animation: mp-merge 900ms ease-out; transform-origin: 50% 100%; }
+    @keyframes mp-merge { 0% { transform: scale(1); } 30% { transform: scale(1.45) translateY(-5px); }
+                          55% { transform: scale(0.92); } 78% { transform: scale(1.12); } 100% { transform: scale(1); } }
+    .mp-heart { position: absolute; left: 50%; top: -4px; font-size: 15px; pointer-events: none; animation: mp-heart 1500ms ease-out forwards; }
+    @keyframes mp-heart { 0% { opacity: 0; transform: translate(-50%, 4px) scale(0.4); }
+                          25% { opacity: 1; transform: translate(-50%, -7px) scale(1.15); }
+                          100% { opacity: 0; transform: translate(-50%, -28px) scale(1); } }
+
     /* ── Settings view ────────────────────────────────────────────── */
     #settings-view { display: none; flex-direction: column; height: 100%; overflow: hidden; padding-top: 58px; }
     #settings-body { flex: 1; overflow-y: auto; padding: 28px 32px 40px; max-width: 640px; width: 100%; margin: 0 auto; align-self: center; box-sizing: border-box; }
@@ -1325,6 +1419,7 @@
         <button class="vt-btn active" id="vt-timeline" onclick="App.setViewMode('timeline')">Timeline</button>
         <button class="vt-btn" id="vt-month" onclick="App.setViewMode('month')">Month</button>
         <button class="vt-btn" id="vt-year" onclick="App.setViewMode('year')">Year</button>
+        <button class="vt-btn" id="vt-map" onclick="App.setViewMode('map')">Map</button>
       </div>
       <div id="right-bubbles">
         <button class="vt-btn" id="vt-phases" onclick="App.setViewMode('phases')">Phases</button>
@@ -1346,6 +1441,35 @@
     <div id="month-view"></div>
 
     <div id="year-view"></div>
+
+    <!-- Map view -->
+    <div id="map-view">
+      <div class="ph-view-header">
+        <button class="ph-back-btn" onclick="App.setViewMode('timeline')">← Back</button>
+        <span class="ph-view-title">Places</span>
+        <button class="ph-add-btn" onclick="App._mpAddPerson()">+ Add Person</button>
+      </div>
+      <div id="mp-body">
+        <div id="mp-panel"></div>
+        <div id="mp-map-wrap">
+          <div id="mp-map"></div>
+          <div id="mp-timeline">
+            <button class="mp-tl-btn" id="mp-tl-play" title="Play through time"
+                    onclick="App._mpTlToggle()">&#9654;</button>
+            <div id="mp-tl-track">
+              <span class="mp-tl-date" id="mp-tl-date">&mdash;</span>
+              <input type="range" id="mp-tl-range" min="0" max="0" value="0" step="1"
+                     aria-label="Timeline" oninput="App._mpTlSeek(+this.value)">
+            </div>
+            <div class="mp-tl-speeds">
+              <button class="mp-tl-sp" onclick="App._mpTlSpeed(90,this)">&frac14; yr/s</button>
+              <button class="mp-tl-sp sel" onclick="App._mpTlSpeed(365,this)">1 yr/s</button>
+              <button class="mp-tl-sp" onclick="App._mpTlSpeed(1460,this)">4 yr/s</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
 
     <!-- Phases view -->
     <div id="phases-view">
@@ -2633,7 +2757,7 @@ const App = {
     return diff < 0 ? 'What happened?' : "What's happening?";
   },
 
-  _esc(s) { return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); },
+  _esc(s) { return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); },
 
   // ── Imported events: pill + hover popover ───────────────────────
 
@@ -3266,6 +3390,7 @@ const App = {
         : `${this._monthViewYear}-${String(this._monthViewMonth).padStart(2,'0')}-01`;
       if (this._expandedDate) this._mvCloseDrawer(true);
     }
+    if (prev === 'map') this._mpTlPause();
     if (prev === 'year') {
       this._mvReturnTarget = `${this._yearViewYear}-01-01`;
       if (this._expandedDate) this._mvCloseDrawer(true);
@@ -3282,22 +3407,26 @@ const App = {
     const isTimeline = mode === 'timeline';
     const isMonth    = mode === 'month';
     const isYear     = mode === 'year';
+    const isMap      = mode === 'map';
     const isPhases   = mode === 'phases';
     const isSettings = mode === 'settings';
     document.getElementById('feed-inner').style.display    = isTimeline ? '' : 'none';
     document.getElementById('month-view').style.display    = isMonth ? 'flex' : 'none';
     document.getElementById('year-view').style.display     = isYear ? 'flex' : 'none';
+    document.getElementById('map-view').style.display      = isMap ? 'flex' : 'none';
     document.getElementById('phases-view').style.display   = isPhases ? 'flex' : 'none';
     document.getElementById('settings-view').style.display = isSettings ? 'flex' : 'none';
     document.getElementById('vt-timeline').classList.toggle('active', isTimeline);
     document.getElementById('vt-month').classList.toggle('active', isMonth);
     document.getElementById('vt-year').classList.toggle('active', isYear);
+    document.getElementById('vt-map').classList.toggle('active', isMap);
     document.getElementById('vt-phases').classList.toggle('active', isPhases);
     document.getElementById('vt-settings').classList.toggle('active', isSettings);
-    document.getElementById('feed-area').classList.toggle('phases-mode', isPhases || isSettings);
-    if (isTimeline) await this._loadFeed((prev === 'month' || prev === 'year') ? this._mvReturnTarget : null);
+    document.getElementById('feed-area').classList.toggle('phases-mode', isPhases || isSettings || isMap);
+    if (isTimeline) await this._loadFeed((prev === 'month' || prev === 'year' || prev === 'map') ? this._mvReturnTarget : null);
     else if (isMonth) this._enterMonthView();
     else if (isYear) this._enterYearView();
+    else if (isMap) await this._enterMapView();
     else if (isPhases) await this._enterPhasesView();
     else if (isSettings) await this._enterSettingsView();
   },
@@ -3626,6 +3755,759 @@ const App = {
     if(hasLog){cell.classList.add('mv-cell--has-entry');const p=document.createElement('div');p.className='mv-cell-preview';p.textContent=logText;numEl.insertAdjacentElement('afterend',p);}
     else if(hasData){cell.classList.add('mv-cell--data-only');const inds=document.createElement('div');inds.className='mv-cell-indicators';inds.innerHTML=this._mvMakeIndicators(e);numEl.insertAdjacentElement('afterend',inds);}
     else{cell.classList.add('mv-cell--no-entry');}
+  },
+
+  // ── Map view (people & places) ────────────────────────────────────
+  _MP_LEAFLET: 'https://unpkg.com/leaflet@1.9.4/dist/leaflet',
+
+  async _enterMapView() {
+    const panel = document.getElementById('mp-panel');
+    try {
+      await this._mpLoadLeaflet();
+    } catch (e) {
+      panel.innerHTML = '<div class="mp-msg">Couldn’t load the map library.<br>Check your internet connection and try again.</div>';
+      return;
+    }
+    await this._mpLoadData();
+    this._mpRenderPanel();
+    this._mpTlInit();
+    this._mpRenderMap();
+  },
+
+  async _mpRefresh(personId) {
+    await this._mpLoadData();
+    this._mpRenderPanel();
+    this._mpTlInit();
+    this._mpRenderMap(true);
+    if (personId) this._mpTogglePerson(personId);
+  },
+
+  _mpLoadLeaflet() {
+    if (window.L) return Promise.resolve();
+    if (this._mpLeafletPromise) return this._mpLeafletPromise;
+    this._mpLeafletPromise = new Promise((resolve, reject) => {
+      const css = document.createElement('link');
+      css.rel = 'stylesheet';
+      css.href = this._MP_LEAFLET + '.css';
+      document.head.appendChild(css);
+      const s = document.createElement('script');
+      s.src = this._MP_LEAFLET + '.js';
+      s.onload = resolve;
+      s.onerror = () => { this._mpLeafletPromise = null; reject(new Error('leaflet')); };
+      document.head.appendChild(s);
+    });
+    return this._mpLeafletPromise;
+  },
+
+  async _mpLoadData() {
+    const [people, places] = await Promise.all([
+      fetch('/api/people').then(r => r.json()),
+      fetch('/api/places').then(r => r.json()),
+    ]);
+    this._people = people;
+    this._places = places;
+    this._mpHidden = this._mpHidden || new Set();
+  },
+
+  // Pure: homes in chronological order, numbered, with the implicit end date
+  // filled in (a null end_date runs until the next home starts).
+  _mpChrono(places) {
+    const homes = places
+      .filter(p => (p.kind || 'home') === 'home')
+      .sort((a, b) => a.start_date.localeCompare(b.start_date));
+    return homes.map((p, i) => ({
+      ...p,
+      n: i + 1,
+      effective_end: p.end_date || (homes[i + 1] ? homes[i + 1].start_date : null),
+    }));
+  },
+
+  // Pure: the state of the world on `date` — one pin per distinct address
+  // anyone had reached by then, in first-arrival order.  Homes sharing
+  // coordinates share a pin, whether that is one person who moved back or two
+  // people who moved in together.  `stays` is every stay ever recorded there;
+  // `here` is the people living there on `date`, in people order, and drives
+  // the pin's colours (empty = a home someone has since left).
+  _mpSnapshot(people, places, date) {
+    const pins = new Map();
+    people.forEach(person => {
+      this._mpChrono(places.filter(p => p.person_id === person.id))
+        .filter(h => h.start_date <= date)
+        .forEach(h => {
+          const key = `${h.lat},${h.lng}`;
+          if (!pins.has(key)) pins.set(key, {
+            key, lat: h.lat, lng: h.lng,
+            label: h.label || String(h.address || '').split(',')[0],
+            stays: [], here: [],
+          });
+          const pin = pins.get(key);
+          pin.stays.push({ person, stay: h });
+          if ((!h.effective_end || h.effective_end > date) &&
+              !pin.here.some(x => x.id === person.id)) pin.here.push(person);
+        });
+    });
+    return [...pins.values()];
+  },
+
+  // Pure: the moves that have already happened by `date`, as arc endpoints.
+  // One entry per consecutive pair of homes; `key` is stable so the renderer
+  // can tell a move that just happened from one already on the map.
+  _mpMoves(people, places, date) {
+    const segs = [];
+    people.forEach(person => {
+      const homes = this._mpChrono(places.filter(p => p.person_id === person.id));
+      for (let i = 0; i < homes.length - 1; i++) {
+        if (homes[i + 1].start_date > date) break;
+        segs.push({
+          key: `${person.id}:${i}`, color: person.color,
+          a: [homes[i].lat, homes[i].lng], b: [homes[i + 1].lat, homes[i + 1].lng],
+        });
+      }
+    });
+    return segs;
+  },
+
+  // Pure: quadratic-bezier arc between two [lat,lng] points, bowed
+  // perpendicular to the chord so a move reads as a strung yarn line
+  // rather than a flight path.
+  // ponytail: plain lat/lng interpolation, so a move that crosses the
+  // antimeridian arcs the long way round the globe. Split the segment at
+  // ±180 if you ever log a Tokyo → San Francisco move.
+  _mpArc(a, b, bow = 0.18, steps = 24) {
+    const [y1, x1] = a, [y2, x2] = b;
+    const dx = x2 - x1, dy = y2 - y1;
+    const cx = (x1 + x2) / 2 - dy * bow;
+    const cy = (y1 + y2) / 2 + dx * bow;
+    const pts = [];
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps, u = 1 - t;
+      pts.push([
+        u * u * y1 + 2 * u * t * cy + t * t * y2,
+        u * u * x1 + 2 * u * t * cx + t * t * x2,
+      ]);
+    }
+    return pts;
+  },
+
+  _mpPlacesFor(personId) {
+    return this._places.filter(p => p.person_id === personId);
+  },
+
+  _mpFmt(s) {
+    if (!s) return '';
+    const d = new Date(s + 'T12:00:00');
+    const M = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    return `${M[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
+  },
+
+  _mpRange(p) {
+    const end = p.effective_end || p.end_date;
+    return `${this._mpFmt(p.start_date)} – ${end ? this._mpFmt(end) : 'present'}`;
+  },
+
+  // ── Panel ─────────────────────────────────────────────────────────
+  _mpRenderPanel() {
+    const panel = document.getElementById('mp-panel');
+    panel.innerHTML = '';
+    if (!this._people.length) {
+      panel.innerHTML = '<div class="mp-msg">No people yet.<br>Click "+ Add Person" to start.</div>';
+      return;
+    }
+    this._people.forEach(person => panel.appendChild(this._mpPersonRow(person)));
+  },
+
+  _mpPersonRow(person) {
+    const places = this._mpPlacesFor(person.id);
+    const homes  = this._mpChrono(places);
+    const trips  = places.filter(p => p.kind === 'trip')
+                         .sort((a, b) => a.start_date.localeCompare(b.start_date));
+    const hidden = this._mpHidden.has(person.id);
+    const swatches = this._PHASE_COLORS.map(c =>
+      `<div class="ph-swatch${c === person.color ? ' sel' : ''}" data-color="${c}" style="background:${c}" onclick="App._mpSetPersonColor(${person.id},'${c}')"></div>`
+    ).join('');
+    const placeRows = [...homes, ...trips].map(p => this._mpPlaceHtml(person, p)).join('');
+
+    const row = document.createElement('div');
+    row.className = 'ph-row';
+    row.dataset.personId = person.id;
+    row.innerHTML = `
+      <div class="ph-row-header">
+        <div class="mp-eye${hidden ? ' mp-off' : ''}" style="background:${person.color}"
+             title="Show / hide on map" onclick="event.stopPropagation();App._mpToggleVisible(${person.id})"></div>
+        <span class="ph-row-name" onclick="App._mpTogglePerson(${person.id})">${this._esc(person.name)}</span>
+        <span class="mp-count" onclick="App._mpTogglePerson(${person.id})">${places.length} place${places.length === 1 ? '' : 's'}</span>
+        <span class="ph-chevron" onclick="App._mpTogglePerson(${person.id})">›</span>
+      </div>
+      <div class="ph-row-body">
+        <div class="ph-fields" style="grid-template-columns:1fr">
+          <div class="ph-field"><label>Name</label>
+            <input type="text" id="mp-pname-${person.id}" value="${this._esc(person.name)}"
+                   onchange="App._mpSavePerson(${person.id})"></div>
+        </div>
+        <div class="ph-color-row"><label>Color</label>
+          <div class="ph-swatches" id="mp-psw-${person.id}">${swatches}</div></div>
+        <div id="mp-places-${person.id}">${placeRows}</div>
+        <div class="ph-row-footer">
+          <span class="ph-save-msg" id="mp-pmsg-${person.id}"></span>
+          <button class="ph-cancel-btn" onclick="App._mpNewPlace(${person.id})">+ Add place</button>
+          <button class="ph-del-btn btn-delete" onclick="App._confirmAction(this,()=>App._mpDeletePerson(${person.id}))">Delete</button>
+        </div>
+      </div>`;
+    return row;
+  },
+
+  _mpTogglePerson(id) {
+    const row = document.querySelector(`.ph-row[data-person-id="${id}"]`);
+    if (!row) return;
+    row.classList.toggle('ph-expanded');
+  },
+
+  _mpToggleVisible(id) {
+    if (this._mpHidden.has(id)) this._mpHidden.delete(id); else this._mpHidden.add(id);
+    document.querySelector(`.ph-row[data-person-id="${id}"] .mp-eye`)
+      ?.classList.toggle('mp-off', this._mpHidden.has(id));
+    this._mpRenderMap(true);
+  },
+
+  // ── People CRUD ───────────────────────────────────────────────────
+  async _mpAddPerson() {
+    const color = this._PHASE_COLORS[this._people.length % this._PHASE_COLORS.length];
+    await fetch('/api/people', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'New person', color }),
+    });
+    await this._mpRefresh();
+    const last = this._people[this._people.length - 1];
+    if (last) {
+      this._mpTogglePerson(last.id);
+      document.getElementById(`mp-pname-${last.id}`)?.select();
+    }
+  },
+
+  async _mpSavePerson(id) {
+    const person = this._people.find(p => p.id === id);
+    if (!person) return;
+    const name = document.getElementById(`mp-pname-${id}`).value.trim();
+    if (!name) { document.getElementById(`mp-pname-${id}`).value = person.name; return; }
+    person.name = name;
+    await fetch(`/api/people/${id}`, {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, color: person.color }),
+    });
+    const header = document.querySelector(`.ph-row[data-person-id="${id}"] .ph-row-name`);
+    if (header) header.textContent = name;
+    this._mpFlash(`mp-pmsg-${id}`, 'Saved');
+    this._mpRenderMap(true);
+  },
+
+  async _mpSetPersonColor(id, color) {
+    const person = this._people.find(p => p.id === id);
+    if (!person) return;
+    person.color = color;
+    document.querySelectorAll(`#mp-psw-${id} .ph-swatch`)
+      .forEach(s => s.classList.toggle('sel', s.dataset.color === color));
+    const eye = document.querySelector(`.ph-row[data-person-id="${id}"] .mp-eye`);
+    if (eye) eye.style.background = color;
+    await fetch(`/api/people/${id}`, {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: person.name, color }),
+    });
+    this._mpRenderMap(true);
+  },
+
+  async _mpDeletePerson(id) {
+    await fetch(`/api/people/${id}`, { method: 'DELETE' });
+    this._mpHidden.delete(id);
+    await this._mpRefresh();
+  },
+
+  // ── Place rows ────────────────────────────────────────────────────
+  _mpPlaceHtml(person, p) {
+    const k = p.id;
+    const isTrip = p.kind === 'trip';
+    const phaseOpts = this._phases.map(ph =>
+      `<option value="${ph.id}">${this._esc(ph.name)}</option>`).join('');
+    return `
+      <div class="mp-place" data-place-id="${k}" data-lat="${p.lat}" data-lng="${p.lng}" data-address="${this._esc(p.address)}">
+        <div class="mp-place-head" onclick="App._mpTogglePlace(${k})">
+          <span class="mp-place-n" style="background:${isTrip ? 'var(--muted)' : person.color}">${isTrip ? '✈' : p.n}</span>
+          <span class="mp-place-name">${this._esc(p.label || p.address)}</span>
+          <span class="mp-place-dates">${this._mpRange(p)}</span>
+        </div>
+        <div class="mp-place-body">
+          ${this._mpFormHtml(k, p, phaseOpts)}
+          <div class="ph-row-footer">
+            <span class="ph-save-msg" id="mp-msg-${k}"></span>
+            <button class="ph-cancel-btn" onclick="App._mpNewPlace(${person.id},${k})">+ Add dates</button>
+            <button class="ph-del-btn btn-delete" onclick="App._confirmAction(this,()=>App._mpDeletePlace(${k}))">Delete</button>
+            <button class="ph-save-btn" onclick="App._mpSavePlace('${k}',${k},${person.id})">Save</button>
+          </div>
+        </div>
+      </div>`;
+  },
+
+  _mpFormHtml(k, p, phaseOpts) {
+    return `
+      <div class="ph-field mp-wide" style="margin-bottom:9px">
+        <label>Address</label>
+        <input type="text" id="mp-addr-${k}" value="${this._esc(p.address || '')}"
+               placeholder="Search an address…" autocomplete="off"
+               oninput="App._mpGeoSearch('${k}')">
+        <div class="mp-geo-list" id="mp-geo-${k}"></div>
+        <div class="mp-geo-note" id="mp-note-${k}">${p.lat != null ? `📍 ${(+p.lat).toFixed(4)}, ${(+p.lng).toFixed(4)}` : 'Pick a result to set the pin.'}</div>
+      </div>
+      <div class="mp-grid">
+        <div class="ph-field mp-wide"><label>Label <span style="font-size:8px;letter-spacing:0;text-transform:none">(optional)</span></label>
+          <input type="text" id="mp-label-${k}" value="${this._esc(p.label || '')}" placeholder="e.g. The Brooklyn apartment"></div>
+        <div class="ph-field"><label>Moved in</label>
+          <input type="date" min="1900-01-01" max="2100-12-31" id="mp-start-${k}" value="${p.start_date || ''}"></div>
+        <div class="ph-field"><label>Moved out <span style="font-size:8px;letter-spacing:0;text-transform:none">(optional)</span></label>
+          <input type="date" min="1900-01-01" max="2100-12-31" id="mp-end-${k}" value="${p.end_date || ''}"></div>
+        <div class="ph-field"><label>Kind</label>
+          <select id="mp-kind-${k}">
+            <option value="home"${p.kind !== 'trip' ? ' selected' : ''}>Home</option>
+            <option value="trip"${p.kind === 'trip' ? ' selected' : ''}>Trip</option>
+          </select></div>
+        <div class="ph-field"><label>Copy dates from phase</label>
+          <select id="mp-phase-${k}" onchange="App._mpCopyPhaseDates('${k}')">
+            <option value="">—</option>${phaseOpts}
+          </select></div>
+      </div>`;
+  },
+
+  _mpTogglePlace(id) {
+    const el = document.querySelector(`.mp-place[data-place-id="${id}"]`);
+    if (!el) return;
+    el.classList.toggle('mp-open');
+  },
+
+  // seedId: start from an existing place's address (a stay at somewhere you
+  // already lived) so only the dates have to be filled in.
+  _mpNewPlace(personId, seedId) {
+    const host = document.getElementById(`mp-places-${personId}`);
+    if (!host) return;
+    // An unsaved form is already open: this click replaces it, so the address
+    // seeded here is not shadowed by a stale blank one.
+    document.querySelector('.mp-place[data-place-id="new"]')?.remove();
+    const seed = seedId == null ? null : this._places.find(p => p.id === seedId);
+    const phaseOpts = this._phases.map(ph =>
+      `<option value="${ph.id}">${this._esc(ph.name)}</option>`).join('');
+    const div = document.createElement('div');
+    div.className = 'mp-place mp-open';
+    div.dataset.placeId = 'new';
+    if (seed) {
+      div.dataset.lat = seed.lat;
+      div.dataset.lng = seed.lng;
+      div.dataset.address = seed.address;
+    }
+    const seedForm = seed
+      ? { ...seed, start_date: '', end_date: '' }
+      : { kind: 'home' };
+    div.innerHTML = `
+      <div class="mp-place-head"><span class="mp-place-n">+</span>
+        <span class="mp-place-name">${seed
+          ? 'Back to ' + this._esc(seed.label || seed.address.split(',')[0])
+          : 'New place'}</span></div>
+      <div class="mp-place-body">
+        ${this._mpFormHtml('new', seedForm, phaseOpts)}
+        <div class="ph-row-footer">
+          <span class="ph-save-msg" id="mp-msg-new"></span>
+          <button class="ph-cancel-btn" onclick="App._mpRenderPanel()">Cancel</button>
+          <button class="ph-save-btn" onclick="App._mpSavePlace('new',null,${personId})">${seed ? 'Add dates' : 'Add place'}</button>
+        </div>
+      </div>`;
+    host.appendChild(div);
+    div.scrollIntoView({ block: 'nearest' });
+    document.getElementById(seed ? 'mp-start-new' : 'mp-addr-new').focus();
+  },
+
+  _mpCopyPhaseDates(k) {
+    const id = document.getElementById(`mp-phase-${k}`).value;
+    const phase = this._phases.find(p => String(p.id) === id);
+    if (!phase) return;
+    document.getElementById(`mp-start-${k}`).value = phase.start_date;
+    document.getElementById(`mp-end-${k}`).value   = phase.end_date || '';
+  },
+
+  // ── Geocoding (Nominatim, proxied by the backend) ─────────────────
+  _mpGeoSearch(k) {
+    clearTimeout(this[`_mpGeoTmr_${k}`]);
+    const input = document.getElementById(`mp-addr-${k}`);
+    const list  = document.getElementById(`mp-geo-${k}`);
+    const note  = document.getElementById(`mp-note-${k}`);
+    const q = input.value.trim();
+    list.innerHTML = '';
+    if (q.length < 3) { note.textContent = 'Keep typing…'; note.classList.remove('mp-err'); return; }
+    note.textContent = 'Searching…';
+    note.classList.remove('mp-err');
+    this[`_mpGeoTmr_${k}`] = setTimeout(async () => {
+      let results;
+      try {
+        results = await fetch('/api/geocode?q=' + encodeURIComponent(q)).then(r => r.json());
+      } catch (e) {
+        note.textContent = 'Address lookup failed.'; note.classList.add('mp-err'); return;
+      }
+      if (!Array.isArray(results) || !results.length) {
+        note.textContent = results && results.error ? results.error : 'No matches.';
+        note.classList.add('mp-err');
+        return;
+      }
+      note.textContent = 'Pick a result to set the pin.';
+      list.innerHTML = results.map((r, i) =>
+        `<div class="mp-geo-item" data-i="${i}">${this._esc(r.address)}</div>`).join('');
+      list.querySelectorAll('.mp-geo-item').forEach(el => {
+        el.onclick = () => this._mpPickGeo(k, results[+el.dataset.i]);
+      });
+    }, 500);
+  },
+
+  _mpPickGeo(k, r) {
+    document.getElementById(`mp-addr-${k}`).value = r.address;
+    document.getElementById(`mp-geo-${k}`).innerHTML = '';
+    const note = document.getElementById(`mp-note-${k}`);
+    note.classList.remove('mp-err');
+    note.textContent = `📍 ${r.lat.toFixed(4)}, ${r.lng.toFixed(4)}`;
+    const holder = document.querySelector(`.mp-place[data-place-id="${k}"]`);
+    if (holder) { holder.dataset.lat = r.lat; holder.dataset.lng = r.lng; holder.dataset.address = r.address; }
+  },
+
+  // ── Place save / delete ───────────────────────────────────────────
+  async _mpSavePlace(k, placeId, personId) {
+    const holder = document.querySelector(`.mp-place[data-place-id="${k}"]`);
+    const msg    = document.getElementById(`mp-msg-${k}`);
+    const lat = parseFloat(holder?.dataset.lat);
+    const lng = parseFloat(holder?.dataset.lng);
+    const address = holder?.dataset.address || document.getElementById(`mp-addr-${k}`).value.trim();
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+      msg.style.color = 'var(--bad)';
+      msg.textContent = 'Pick an address from the search results first.';
+      return;
+    }
+    const body = {
+      person_id: personId, address, lat, lng,
+      label:      document.getElementById(`mp-label-${k}`).value.trim(),
+      start_date: document.getElementById(`mp-start-${k}`).value,
+      end_date:   document.getElementById(`mp-end-${k}`).value || null,
+      kind:       document.getElementById(`mp-kind-${k}`).value,
+    };
+    const res = await fetch(placeId ? `/api/places/${placeId}` : '/api/places', {
+      method: placeId ? 'PUT' : 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    }).then(r => r.json());
+    if (res.error) {
+      msg.style.color = 'var(--bad)';
+      msg.textContent = res.error;
+      return;
+    }
+    await this._mpRefresh(personId);
+  },
+
+  async _mpDeletePlace(id) {
+    await fetch(`/api/places/${id}`, { method: 'DELETE' });
+    const personId = this._places.find(p => p.id === id)?.person_id;
+    await this._mpRefresh(personId);
+  },
+
+  _mpFlash(elId, text) {
+    const el = document.getElementById(elId);
+    if (!el) return;
+    el.style.color = 'var(--good)';
+    el.textContent = text;
+    setTimeout(() => { if (el.isConnected) el.textContent = ''; }, 1800);
+  },
+
+  // ── Map rendering ─────────────────────────────────────────────────
+  // The pin is filled with an even stripe per person currently living there,
+  // so a shared home reads as one pin in two colours.  No colours = a home
+  // everyone has moved out of by the current date.
+  _mpPinSvg(colors, label) {
+    const cs = colors.length ? colors : ['#9a938a'];
+    const id = 'mpg-' + cs.join('-').replace(/[^a-z0-9-]/gi, '');
+    const stops = cs.map((c, i) =>
+      `<stop offset="${(i / cs.length * 100).toFixed(2)}%" stop-color="${c}"/>` +
+      `<stop offset="${((i + 1) / cs.length * 100).toFixed(2)}%" stop-color="${c}"/>`).join('');
+    return `<div class="mp-pin-wrap">
+      <svg width="26" height="38" viewBox="0 0 26 38" xmlns="http://www.w3.org/2000/svg">
+        <defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="0">${stops}</linearGradient></defs>
+        <path d="M10.4 17 L15.6 17 L13 37.4 Z" fill="#9c958c" stroke="#fff" stroke-width="1" stroke-linejoin="round"/>
+        <rect x="6.2" y="13.4" width="13.6" height="5.4" rx="2.7" fill="#5f5952" stroke="#fff" stroke-width="1"/>
+        <circle cx="13" cy="9" r="8" fill="url(#${id})" stroke="#fff" stroke-width="2"/>
+        <ellipse cx="9.9" cy="6" rx="2.7" ry="1.9" fill="#fff" opacity="0.38"/>
+      </svg>
+      <div class="mp-pin-label">${this._esc(label || '')}</div></div>`;
+  },
+
+  // Draw the arc on as if the yarn were being pulled taut from A to B.
+  // ponytail: reaches for Leaflet's internal `_path`; `getElement()` is only
+  // on markers in 1.9.  Swap if a release ever exposes it on Path.
+  _mpPullYarn(poly, ms) {
+    const path = poly._path || (poly.getElement && poly.getElement());
+    if (!path || !path.getTotalLength) return;
+    const len = path.getTotalLength();
+    if (!len) return;                           // sub-pixel move: nothing to pull
+    path.style.strokeDasharray  = `${len} ${len}`;
+    path.style.strokeDashoffset = len;
+    path.getBoundingClientRect();               // force the start state to stick
+    path.style.transition = `stroke-dashoffset ${ms}ms cubic-bezier(.35,.9,.35,1)`;
+    path.style.strokeDashoffset = '0';
+    // Panning re-projects the path, which would re-cut a stale dash pattern —
+    // and a leftover inline dasharray would also shadow .mp-yarn's crawl.
+    setTimeout(() => {
+      path.style.strokeDasharray = path.style.strokeDashoffset = path.style.transition = '';
+    }, ms + 60);
+  },
+
+  _mpRenderMap(force) {
+    if (!window.L) return;
+    if (!this._mpMap) {
+      this._mpMap = L.map('mp-map', { zoomControl: true, worldCopyJump: true })
+                     .setView([39.5, -98.35], 4);
+      // Standard OSM, muted in CSS (see .leaflet-tile-pane) — its own colours
+      // drown out the pins.  The key-less grey basemaps all want an API key now.
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+      }).addTo(this._mpMap);
+      // Panning moves every pin together; only a zoom re-crowds the names.
+      this._mpMap.on('zoomend', () => this._mpDeclutter());
+    }
+    const date   = this._mpDate || this.today();
+    const people = this._people.filter(p => !this._mpHidden.has(p.id));
+    const pins   = this._mpSnapshot(people, this._places, date);
+    const segs   = this._mpMoves(people, this._places, date);
+    const trips  = this._places.filter(p => p.kind === 'trip' && p.start_date <= date &&
+                                            !this._mpHidden.has(p.person_id));
+
+    // Playback advances the date every frame but the world only changes on a
+    // move date — repainting otherwise would restart every animation.
+    const sig = segs.map(s => s.key).join(',') + '|' +
+                pins.map(p => `${p.key}:${p.here.map(h => h.id).join('.')}`).join(';') + '|' +
+                trips.map(t => t.id).join(',');
+    if (!force && sig === this._mpSig) return;
+    this._mpSig = sig;
+
+    if (this._mpLayer) this._mpMap.removeLayer(this._mpLayer);
+    this._mpLayer = L.layerGroup().addTo(this._mpMap);
+
+    // Anything not on the map a moment ago just happened, so it animates.
+    // Scrubbing backwards empties these again, so a second pass replays.
+    const wasDrawn = this._mpDrawn || new Set();
+    const wasHere  = this._mpHere  || new Map();
+    const drawn = new Set(), here = new Map();
+    const ms = Math.min(1400, Math.max(250, 700 * 365 / (this._mpTlRate || 365)));
+
+    segs.forEach(seg => {
+      // Two strands: a solid one you can follow, and dashes crawling A → B on
+      // top of it, which is the only thing on the map that says which way.
+      const pts  = this._mpArc(seg.a, seg.b);
+      const base = { color: seg.color, weight: 3, lineCap: 'round' };
+      const solid = L.polyline(pts, { ...base, opacity: 0.30, className: 'mp-yarn-base' }).addTo(this._mpLayer);
+      const flow  = L.polyline(pts, { ...base, opacity: 0.95, className: 'mp-yarn' }).addTo(this._mpLayer);
+      drawn.add(seg.key);
+      if (!wasDrawn.has(seg.key)) { this._mpPullYarn(solid, ms); this._mpPullYarn(flow, ms); }
+    });
+
+    const markers = [];
+    pins.forEach(pin => {
+      const marker = L.marker([pin.lat, pin.lng], {
+        icon: L.divIcon({
+          className: 'mp-pin',
+          html: this._mpPinSvg(pin.here.map(p => p.color), pin.label),
+          iconSize: [26, 38], iconAnchor: [13, 38], popupAnchor: [0, -34],
+        }),
+        // Names crowd each other at low zoom; lived-in pins win the overlap,
+        // and hovering a crowded-out one raises it with its name.
+        zIndexOffset: pin.here.length ? 1000 : 0,
+        riseOnHover: true,
+      }).bindPopup(this._mpPopup(pin)).addTo(this._mpLayer);
+      markers.push({ marker, occupied: pin.here.length > 0 });
+
+      const ids = pin.here.map(p => p.id).sort((a, b) => a - b).join('.');
+      const was = wasHere.get(pin.key) || '';
+      here.set(pin.key, ids);
+      if (pin.here.length > 1 && ids !== was && was.split('.').filter(Boolean).length < pin.here.length)
+        this._mpCelebrate(marker);
+    });
+
+    trips.forEach(t => {
+      const person = this._people.find(p => p.id === t.person_id);
+      L.circleMarker([t.lat, t.lng], {
+        radius: 5, color: person.color, weight: 2,
+        fillColor: person.color, fillOpacity: 0.45,
+      }).bindPopup(this._mpPopup({
+        lat: t.lat, lng: t.lng, label: t.label || String(t.address || '').split(',')[0],
+        stays: [{ person, stay: t }], here: [],
+      })).addTo(this._mpLayer);
+    });
+
+    this._mpDrawn   = drawn;
+    this._mpHere    = here;
+    this._mpMarkers = markers;
+    this._mpDeclutter();
+    this._mpMap.invalidateSize();
+    if (!this._mpFitted) {
+      // Fit to every place ever, not just today's, so playback never re-frames.
+      // Deferred a frame: fitting against a container the browser has not laid
+      // out yet zooms all the way to maxZoom on an empty size.
+      const all = this._places.filter(p => p.lat != null).map(p => [p.lat, p.lng]);
+      if (all.length) {
+        this._mpFitted = true;
+        requestAnimationFrame(() => {
+          this._mpMap.invalidateSize();
+          // Still unlaid-out (a hidden tab): try again on the next render
+          // rather than locking in the maxZoom an empty size produces.
+          if (!this._mpMap.getSize().x) { this._mpFitted = false; return; }
+          this._mpMap.fitBounds(all, { padding: [60, 60], maxZoom: 12 });
+        });
+      }
+    }
+  },
+
+  // Pure: greedy screen-space de-collision for the pin name chips.  Walks them
+  // in priority order — lived-in first, then top to bottom — and returns the
+  // indices of the ones that would land on a chip already kept.
+  // ponytail: O(n²) against the kept list. Fine for a life's worth of
+  // addresses; reach for a grid index if this ever holds thousands.
+  _mpPickLabels(items) {
+    const kept = [], hide = new Set();
+    items
+      .map((it, i) => ({ r: it.r, occupied: it.occupied, i }))
+      .sort((a, b) => (b.occupied ? 1 : 0) - (a.occupied ? 1 : 0) ||
+                      a.r.top - b.r.top || a.i - b.i)
+      .forEach(({ r, i }) => {
+        if (kept.some(k => r.left < k.right && r.right > k.left &&
+                           r.top < k.bottom && r.bottom > k.top)) hide.add(i);
+        else kept.push(r);
+      });
+    return hide;
+  },
+
+  // Show every name, measure them in one pass — hiding a chip never moves
+  // another, they are all absolutely positioned — then hide the losers.
+  // `visibility` rather than `display` so the boxes stay measurable.
+  _mpDeclutter() {
+    const items = [];
+    (this._mpMarkers || []).forEach(({ marker, occupied }) => {
+      const label = marker.getElement()?.querySelector('.mp-pin-label');
+      if (!label) return;
+      label.style.visibility = '';
+      items.push({ label, occupied });
+    });
+    items.forEach(it => { it.r = it.label.getBoundingClientRect(); });
+    const hide = this._mpPickLabels(items);
+    items.forEach((it, i) => { if (hide.has(i)) it.label.style.visibility = 'hidden'; });
+  },
+
+  // Someone moved in with someone else: bounce the pin they now share.
+  _mpCelebrate(marker) {
+    const el = marker.getElement();
+    if (!el) return;
+    el.classList.add('mp-merge');
+    const heart = document.createElement('div');
+    heart.className = 'mp-heart';
+    heart.textContent = '❤️';
+    el.appendChild(heart);
+    setTimeout(() => { el.classList.remove('mp-merge'); heart.remove(); }, 1600);
+  },
+
+  _mpPopup(pin) {
+    const el = document.createElement('div');
+    el.innerHTML = `
+      <div class="mp-pop-name">${this._esc(pin.label)}</div>
+      <div class="mp-pop-addr">${this._esc(pin.stays[0].stay.address || '')}</div>
+      ${pin.stays.map(({ person, stay }) =>
+        `<div class="mp-pop-dates">${this._esc(person.name)} · ${this._mpRange(stay)}</div>`).join('')}
+      <div class="mp-pop-dates" data-mp-count>…</div>
+      <span class="mp-pop-link">Open in timeline →</span>`;
+    el.querySelector('.mp-pop-link').onclick = () => this._mpJumpTo(pin.stays[0].stay.start_date);
+    Promise.all(pin.stays.map(({ stay }) => {
+      const end = stay.effective_end || stay.end_date || this.today();
+      return fetch(`/api/entries/count?start=${stay.start_date}&end=${end}`)
+        .then(r => r.json()).then(d => (typeof d.count === 'number' ? d.count : 0));
+    })).then(counts => {
+      const n = counts.reduce((a, b) => a + b, 0);
+      const slot = el.querySelector('[data-mp-count]');
+      if (slot) slot.textContent = `${n} ${n === 1 ? 'entry' : 'entries'} logged here`;
+    }).catch(() => {});
+    return el;
+  },
+
+  // ── Timeline scrubber ─────────────────────────────────────────────
+  // The slider runs in whole days from the first move ever logged to today.
+  _mpDaysBetween(a, b) {
+    return Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 86400000);
+  },
+
+  _mpTlInit() {
+    const starts = this._places.map(p => p.start_date).filter(Boolean).sort();
+    this._mpTlEnd   = this.today();
+    this._mpTlStart = starts.length && starts[0] < this._mpTlEnd
+      ? starts[0] : this._dateAdd(this._mpTlEnd, -365);
+    this._mpTlDays  = Math.max(1, this._mpDaysBetween(this._mpTlStart, this._mpTlEnd));
+    this._mpTlRate  = this._mpTlRate || 365;
+    // Keep the date the user is looking at, not the index — adding an older
+    // place moves the start of the range under them.
+    const cur = this._mpDate || this._mpTlEnd;
+    this._mpDayIdx = Math.min(this._mpTlDays,
+                              Math.max(0, this._mpDaysBetween(this._mpTlStart, cur)));
+    document.getElementById('mp-tl-range').max = this._mpTlDays;
+    this._mpTlSync();
+  },
+
+  _mpTlSync() {
+    const idx = Math.round(this._mpDayIdx);
+    this._mpDate = this._dateAdd(this._mpTlStart, idx);
+    document.getElementById('mp-tl-range').value = idx;
+    const lbl = document.getElementById('mp-tl-date');
+    lbl.textContent =
+      this._mpFmt(this._mpDate) + (this._mpDate >= this._mpTlEnd ? ' · today' : '');
+    // Follow the thumb: percent along the track, pulled back by half a thumb width.
+    const f = idx / (this._mpTlDays || 1);
+    lbl.style.left = `calc(${f * 100}% + ${(0.5 - f) * 16}px)`;
+  },
+
+  _mpTlToggle() { this._mpTlRaf ? this._mpTlPause() : this._mpTlPlay(); },
+
+  _mpTlPlay() {
+    if (this._mpTlRaf) return;
+    if (this._mpDayIdx >= this._mpTlDays) this._mpDayIdx = 0;   // replay from the top
+    document.getElementById('mp-tl-play').innerHTML = '&#10073;&#10073;';
+    let last = performance.now();
+    const step = now => {
+      this._mpDayIdx = Math.min(this._mpTlDays,
+                                this._mpDayIdx + (now - last) / 1000 * this._mpTlRate);
+      last = now;
+      this._mpTlSync();
+      this._mpRenderMap();
+      if (this._mpDayIdx >= this._mpTlDays) return this._mpTlPause();
+      this._mpTlRaf = requestAnimationFrame(step);
+    };
+    this._mpTlRaf = requestAnimationFrame(step);
+  },
+
+  _mpTlPause() {
+    if (this._mpTlRaf) cancelAnimationFrame(this._mpTlRaf);
+    this._mpTlRaf = null;
+    const btn = document.getElementById('mp-tl-play');
+    if (btn) btn.innerHTML = '&#9654;';
+  },
+
+  _mpTlSeek(idx) {
+    this._mpTlPause();
+    this._mpDayIdx = idx;
+    this._mpTlSync();
+    this._mpRenderMap();
+  },
+
+  _mpTlSpeed(rate, btn) {
+    this._mpTlRate = rate;
+    [...btn.parentNode.children].forEach(b => b.classList.toggle('sel', b === btn));
+  },
+
+  async _mpJumpTo(dateStr) {
+    this._mvReturnTarget = dateStr;
+    await this.setViewMode('timeline');
   },
 
   // ── Phases view ───────────────────────────────────────────────────

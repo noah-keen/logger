@@ -978,3 +978,222 @@ class TestInputValidation:
                        data=json.dumps({"weight": "175.5"}),
                        content_type="application/json")
         assert r.status_code == 200
+
+
+# ── Map view: people & places ─────────────────────────────────────────────────
+
+def _post_json(client, url, payload):
+    return client.post(url, data=json.dumps(payload),
+                       content_type="application/json")
+
+
+def _put_json(client, url, payload):
+    return client.put(url, data=json.dumps(payload),
+                      content_type="application/json")
+
+
+def _default_person(client):
+    """init_db seeds exactly one person ('Me'); return its id."""
+    return client.get("/api/people").json[0]["id"]
+
+
+def _place(person_id, **over):
+    payload = {
+        "person_id": person_id,
+        "address": "123 Main St, Brooklyn, NY",
+        "lat": 40.6782,
+        "lng": -73.9442,
+        "start_date": "2016-08-01",
+    }
+    payload.update(over)
+    return payload
+
+
+class TestPeopleAPI:
+    """The map view draws one coloured track per person, so a person row is the
+    parent of every place.  Deleting a person must take their places with it —
+    orphaned places would be invisible in the UI but still counted by
+    /api/places, and would fail to render because no colour resolves for them.
+    """
+
+    def test_init_db_seeds_one_person(self, client):
+        people = client.get("/api/people").json
+        assert len(people) == 1
+        assert people[0]["name"] == "Me"
+
+    def test_seed_person_is_not_duplicated_on_reinit(self, client, db_path):
+        logger_app.init_db()
+        assert len(client.get("/api/people").json) == 1
+
+    def test_create_read_update_person(self, client):
+        r = _post_json(client, "/api/people", {"name": "Sam", "color": "#7A5C9E"})
+        assert r.status_code == 200
+        new_id = r.json["id"]
+
+        assert _put_json(client, f"/api/people/{new_id}",
+                         {"name": "Samantha", "color": "#6B9E6B"}).status_code == 200
+        person = next(p for p in client.get("/api/people").json if p["id"] == new_id)
+        assert person["name"] == "Samantha"
+        assert person["color"] == "#6B9E6B"
+
+    def test_blank_name_returns_400(self, client):
+        assert _post_json(client, "/api/people", {"name": "   "}).status_code == 400
+        assert _post_json(client, "/api/people", {}).status_code == 400
+
+    def test_deleting_a_person_deletes_their_places(self, client):
+        pid = _post_json(client, "/api/people", {"name": "Sam"}).json["id"]
+        _post_json(client, "/api/places", _place(pid))
+        assert len(client.get("/api/places").json) == 1
+
+        client.delete(f"/api/people/{pid}")
+        assert client.get("/api/places").json == []
+
+
+class TestPlacesAPI:
+    """A place is an address + a move-in date.  end_date is optional because
+    the frontend derives it from the next place's start_date; when it *is*
+    supplied it must be strictly after start_date, matching phase semantics.
+
+    lat/lng are validated because they come from a geocoder response the
+    frontend puts in a data- attribute — a missing pick would otherwise write
+    NaN into the DB and silently drop the pin off the map.
+    """
+
+    def test_create_and_list(self, client):
+        pid = _default_person(client)
+        assert _post_json(client, "/api/places", _place(pid)).status_code == 200
+        rows = client.get("/api/places").json
+        assert len(rows) == 1
+        assert rows[0]["address"] == "123 Main St, Brooklyn, NY"
+        assert rows[0]["kind"] == "home", "kind defaults to home"
+        assert rows[0]["end_date"] is None
+
+    def test_places_are_ordered_by_person_then_start_date(self, client):
+        pid = _default_person(client)
+        for d in ("2019-06-01", "2012-09-08", "2016-08-01"):
+            _post_json(client, "/api/places", _place(pid, start_date=d))
+        dates = [p["start_date"] for p in client.get("/api/places").json]
+        assert dates == sorted(dates)
+
+    def test_update_and_delete(self, client):
+        pid = _default_person(client)
+        place_id = _post_json(client, "/api/places", _place(pid)).json["id"]
+
+        r = _put_json(client, f"/api/places/{place_id}",
+                      _place(pid, label="The Brooklyn apartment",
+                             end_date="2019-05-20", kind="trip"))
+        assert r.status_code == 200
+        row = client.get("/api/places").json[0]
+        assert row["label"] == "The Brooklyn apartment"
+        assert row["end_date"] == "2019-05-20"
+        assert row["kind"] == "trip"
+
+        client.delete(f"/api/places/{place_id}")
+        assert client.get("/api/places").json == []
+
+    def test_unknown_person_id_returns_400(self, client):
+        assert _post_json(client, "/api/places", _place(9999)).status_code == 400
+        assert _post_json(client, "/api/places", _place(None)).status_code == 400
+
+    def test_blank_address_returns_400(self, client):
+        pid = _default_person(client)
+        assert _post_json(client, "/api/places",
+                          _place(pid, address="   ")).status_code == 400
+
+    @pytest.mark.parametrize("lat,lng", [
+        ("abc", -73.9),      # geocode never ran
+        (None, -73.9),       # no result picked
+        (91.0, -73.9),       # out of range
+        (40.6, 181.0),
+        (-91.0, 0),
+        (0, -181.0),
+    ])
+    def test_bad_coordinates_return_400(self, client, lat, lng):
+        pid = _default_person(client)
+        r = _post_json(client, "/api/places", _place(pid, lat=lat, lng=lng))
+        assert r.status_code == 400
+
+    def test_boundary_coordinates_are_accepted(self, client):
+        pid = _default_person(client)
+        for lat, lng in ((90, 180), (-90, -180), (0, 0)):
+            r = _post_json(client, "/api/places", _place(pid, lat=lat, lng=lng))
+            assert r.status_code == 200, f"{lat},{lng} is a valid coordinate"
+
+    def test_numeric_string_coordinates_are_accepted(self, client):
+        """JSON allows both forms and the frontend reads lat/lng out of a
+        data- attribute, where everything is a string."""
+        pid = _default_person(client)
+        r = _post_json(client, "/api/places", _place(pid, lat="40.6782", lng="-73.9442"))
+        assert r.status_code == 200
+
+    def test_missing_or_invalid_start_date_returns_400(self, client):
+        pid = _default_person(client)
+        assert _post_json(client, "/api/places",
+                          _place(pid, start_date="")).status_code == 400
+        assert _post_json(client, "/api/places",
+                          _place(pid, start_date="2020-02-30")).status_code == 400
+
+    def test_end_date_must_be_after_start_date(self, client):
+        pid = _default_person(client)
+        assert _post_json(client, "/api/places",
+                          _place(pid, end_date="2015-01-01")).status_code == 400
+        assert _post_json(client, "/api/places",
+                          _place(pid, end_date="2016-08-01")).status_code == 400, \
+            "equal dates are a zero-length stay"
+        assert _post_json(client, "/api/places",
+                          _place(pid, end_date="2016-08-02")).status_code == 200
+
+    def test_unknown_kind_returns_400(self, client):
+        pid = _default_person(client)
+        assert _post_json(client, "/api/places",
+                          _place(pid, kind="spaceship")).status_code == 400
+
+    def test_update_validates_the_same_way_as_create(self, client):
+        pid = _default_person(client)
+        place_id = _post_json(client, "/api/places", _place(pid)).json["id"]
+        assert _put_json(client, f"/api/places/{place_id}",
+                         _place(pid, lat="nope")).status_code == 400
+        assert _put_json(client, f"/api/places/{place_id}",
+                         _place(pid, end_date="2015-01-01")).status_code == 400
+        # the rejected updates must not have been partially applied
+        assert client.get("/api/places").json[0]["lat"] == 40.6782
+
+
+class TestEntriesCount:
+    """The map pin popup shows "N entries logged here" for the stay's date
+    range.  It must reuse CONTENT_FILTER rather than a second inline
+    content check (see AGENTS.md) so whitespace-only entries stay uncounted
+    and the number matches the calendar dots.
+    """
+
+    def test_counts_only_days_with_content_in_range(self, client, db_path):
+        insert_entry(db_path, "2016-09-01", log="moved in")
+        insert_entry(db_path, "2016-09-02", log="   ")     # whitespace only
+        insert_entry(db_path, "2016-09-03", log="")        # empty
+        insert_entry(db_path, "2016-09-04", log="settled")
+        insert_entry(db_path, "2020-01-01", log="later")   # outside the range
+
+        r = client.get("/api/entries/count?start=2016-08-01&end=2019-05-20")
+        assert r.status_code == 200
+        assert r.json["count"] == 2
+
+    def test_range_is_inclusive_on_both_ends(self, client, db_path):
+        insert_entry(db_path, "2016-08-01", log="first day")
+        insert_entry(db_path, "2019-05-20", log="last day")
+        r = client.get("/api/entries/count?start=2016-08-01&end=2019-05-20")
+        assert r.json["count"] == 2
+
+    def test_non_content_field_alone_still_counts(self, client, db_path):
+        """CONTENT_FILTER treats diet/health data as content even with no log."""
+        insert_entry(db_path, "2016-09-01", log=None, weight=175.5)
+        assert client.get(
+            "/api/entries/count?start=2016-01-01&end=2016-12-31").json["count"] == 1
+
+    @pytest.mark.parametrize("qs", [
+        "start=nope&end=2019-05-20",
+        "start=2016-08-01&end=2020-02-30",
+        "start=2016-08-01",
+        "",
+    ])
+    def test_invalid_dates_return_400(self, client, qs):
+        assert client.get(f"/api/entries/count?{qs}").status_code == 400

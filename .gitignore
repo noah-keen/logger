@@ -3,3 +3,5 @@ __pycache__/
 *.pyc
 logger backup/
 node_modules/
+logger_prod.db
+logger*.log

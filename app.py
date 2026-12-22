@@ -11,9 +11,13 @@ Open:  http://localhost:8080
 """
 import os
 import re
+import ssl
 import json
+import time
 import sqlite3
 import tempfile
+import urllib.parse
+import urllib.request
 from datetime import datetime, date, timedelta
 from flask import Flask, render_template, request, jsonify
 
@@ -33,7 +37,9 @@ _MONTH_NAMES = {
 }
 
 app = Flask(__name__)
-DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'logger.db')
+DB_PATH = os.path.abspath(os.environ.get(
+    'LOGGER_DB',
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), 'logger.db')))
 
 
 def get_db():
@@ -76,6 +82,29 @@ def init_db():
             "INSERT INTO phases (name, start_date, end_date, color) VALUES (?,?,?,?)",
             ('College', '2012-09-08', '2016-08-01', '#5B7FA6')
         )
+    conn.execute('''
+        CREATE TABLE IF NOT EXISTS people (
+            id    INTEGER PRIMARY KEY AUTOINCREMENT,
+            name  TEXT NOT NULL,
+            color TEXT DEFAULT '#5B7FA6'
+        )
+    ''')
+    conn.execute('''
+        CREATE TABLE IF NOT EXISTS places (
+            id         INTEGER PRIMARY KEY AUTOINCREMENT,
+            person_id  INTEGER NOT NULL,
+            label      TEXT,
+            address    TEXT NOT NULL,
+            lat        REAL NOT NULL,
+            lng        REAL NOT NULL,
+            start_date TEXT NOT NULL,
+            end_date   TEXT,
+            kind       TEXT DEFAULT 'home',
+            FOREIGN KEY (person_id) REFERENCES people(id) ON DELETE CASCADE
+        )
+    ''')
+    if not conn.execute('SELECT id FROM people LIMIT 1').fetchone():
+        conn.execute("INSERT INTO people (name, color) VALUES ('Me', '#5B7FA6')")
     # ── Integration tables ──────────────────────────────────────────
     conn.execute('''
         CREATE TABLE IF NOT EXISTS import_log (
@@ -136,9 +165,46 @@ def _validate_phase(d):
     return True, None
 
 
+def _validate_person(d):
+    name = (d.get('name') or '').strip()
+    if not name:
+        return False, 'name is required'
+    return True, None
+
+
+def _validate_place(d, conn):
+    if not conn.execute('SELECT id FROM people WHERE id = ?',
+                        (d.get('person_id'),)).fetchone():
+        return False, 'person_id must reference an existing person'
+    address = (d.get('address') or '').strip()
+    if not address:
+        return False, 'address is required'
+    for key, lo, hi in (('lat', -90, 90), ('lng', -180, 180)):
+        try:
+            v = float(d.get(key))
+        except (TypeError, ValueError):
+            return False, f'{key} must be a number'
+        if not (lo <= v <= hi):
+            return False, f'{key} must be between {lo} and {hi}'
+    start = d.get('start_date') or ''
+    if not start:
+        return False, 'start_date is required'
+    if not _valid_date(start):
+        return False, 'start_date must be a valid YYYY-MM-DD date'
+    end = d.get('end_date') or None
+    if end is not None:
+        if not _valid_date(end):
+            return False, 'end_date must be a valid YYYY-MM-DD date'
+        if end <= start:
+            return False, 'end_date must be after start_date'
+    if d.get('kind') not in (None, '', 'home', 'trip'):
+        return False, "kind must be 'home' or 'trip'"
+    return True, None
+
+
 @app.route('/')
 def index():
-    return render_template('index.html')
+    return render_template('index.html', db_name=os.path.basename(DB_PATH))
 
 
 @app.route('/api/entry/<date_str>', methods=['GET'])
@@ -471,6 +537,177 @@ def delete_phase(phase_id):
     return jsonify({'ok': True})
 
 
+# ── People & places (map view) ─────────────────────────────────────────
+
+@app.route('/api/people')
+def list_people():
+    conn = get_db()
+    rows = conn.execute('SELECT * FROM people ORDER BY id').fetchall()
+    conn.close()
+    return jsonify([dict(r) for r in rows])
+
+
+@app.route('/api/people', methods=['POST'])
+def create_person():
+    d = request.get_json() or {}
+    ok, err = _validate_person(d)
+    if not ok:
+        return jsonify({'error': err}), 400
+    conn = get_db()
+    cur = conn.execute('INSERT INTO people (name, color) VALUES (?,?)',
+                       (d['name'].strip(), d.get('color', '#5B7FA6')))
+    new_id = cur.lastrowid
+    conn.commit()
+    conn.close()
+    return jsonify({'ok': True, 'id': new_id})
+
+
+@app.route('/api/people/<int:person_id>', methods=['PUT'])
+def update_person(person_id):
+    d = request.get_json() or {}
+    ok, err = _validate_person(d)
+    if not ok:
+        return jsonify({'error': err}), 400
+    conn = get_db()
+    conn.execute('UPDATE people SET name=?, color=? WHERE id=?',
+                 (d['name'].strip(), d.get('color', '#5B7FA6'), person_id))
+    conn.commit()
+    conn.close()
+    return jsonify({'ok': True})
+
+
+@app.route('/api/people/<int:person_id>', methods=['DELETE'])
+def delete_person(person_id):
+    conn = get_db()
+    conn.execute('DELETE FROM places WHERE person_id = ?', (person_id,))
+    conn.execute('DELETE FROM people WHERE id = ?', (person_id,))
+    conn.commit()
+    conn.close()
+    return jsonify({'ok': True})
+
+
+@app.route('/api/places')
+def list_places():
+    conn = get_db()
+    rows = conn.execute(
+        'SELECT * FROM places ORDER BY person_id, start_date'
+    ).fetchall()
+    conn.close()
+    return jsonify([dict(r) for r in rows])
+
+
+@app.route('/api/places', methods=['POST'])
+def create_place():
+    d = request.get_json() or {}
+    conn = get_db()
+    ok, err = _validate_place(d, conn)
+    if not ok:
+        conn.close()
+        return jsonify({'error': err}), 400
+    cur = conn.execute(
+        'INSERT INTO places (person_id, label, address, lat, lng, start_date, end_date, kind) '
+        'VALUES (?,?,?,?,?,?,?,?)',
+        (d['person_id'], (d.get('label') or '').strip(), d['address'].strip(),
+         float(d['lat']), float(d['lng']), d['start_date'],
+         d.get('end_date') or None, d.get('kind') or 'home')
+    )
+    new_id = cur.lastrowid
+    conn.commit()
+    conn.close()
+    return jsonify({'ok': True, 'id': new_id})
+
+
+@app.route('/api/places/<int:place_id>', methods=['PUT'])
+def update_place(place_id):
+    d = request.get_json() or {}
+    conn = get_db()
+    ok, err = _validate_place(d, conn)
+    if not ok:
+        conn.close()
+        return jsonify({'error': err}), 400
+    conn.execute(
+        'UPDATE places SET person_id=?, label=?, address=?, lat=?, lng=?, '
+        'start_date=?, end_date=?, kind=? WHERE id=?',
+        (d['person_id'], (d.get('label') or '').strip(), d['address'].strip(),
+         float(d['lat']), float(d['lng']), d['start_date'],
+         d.get('end_date') or None, d.get('kind') or 'home', place_id)
+    )
+    conn.commit()
+    conn.close()
+    return jsonify({'ok': True})
+
+
+@app.route('/api/places/<int:place_id>', methods=['DELETE'])
+def delete_place(place_id):
+    conn = get_db()
+    conn.execute('DELETE FROM places WHERE id = ?', (place_id,))
+    conn.commit()
+    conn.close()
+    return jsonify({'ok': True})
+
+
+@app.route('/api/entries/count')
+def count_entries():
+    """Number of days with real content in [start, end] — used by map pin popups."""
+    start = request.args.get('start', '')
+    end   = request.args.get('end', '')
+    if not _valid_date(start) or not _valid_date(end):
+        return jsonify({'error': 'start and end must be valid YYYY-MM-DD dates'}), 400
+    conn = get_db()
+    n = conn.execute(
+        f'SELECT COUNT(*) FROM entries WHERE date >= ? AND date <= ? AND {CONTENT_FILTER}',
+        (start, end)
+    ).fetchone()[0]
+    conn.close()
+    return jsonify({'count': n})
+
+
+_GEOCODE_LAST = [0.0]
+
+
+def _ssl_ctx():
+    """macOS python.org builds ship no CA store, so TLS verification fails out
+    of the box.  Use certifi's bundle when it's importable, which it is on any
+    machine that has ever run pip."""
+    try:
+        import certifi
+        return ssl.create_default_context(cafile=certifi.where())
+    except Exception:
+        return ssl.create_default_context()
+
+
+_SSL_CTX = _ssl_ctx()
+
+
+@app.route('/api/geocode')
+def geocode():
+    """Proxy to OpenStreetMap Nominatim so we can send a proper User-Agent."""
+    q = (request.args.get('q') or '').strip()
+    if len(q) < 3:
+        return jsonify([])
+    # ponytail: single global 1 req/s gate per Nominatim's usage policy.
+    # Single-user app, so a process-wide sleep is enough; swap for a real
+    # rate limiter if this ever serves more than one browser.
+    wait = 1.0 - (time.monotonic() - _GEOCODE_LAST[0])
+    if wait > 0:
+        time.sleep(wait)
+    _GEOCODE_LAST[0] = time.monotonic()
+    url = 'https://nominatim.openstreetmap.org/search?' + urllib.parse.urlencode(
+        {'q': q, 'format': 'json', 'limit': 5, 'addressdetails': 0})
+    req = urllib.request.Request(url, headers={
+        'User-Agent': 'Logger personal journal (local single-user app)'})
+    try:
+        with urllib.request.urlopen(req, timeout=10, context=_SSL_CTX) as r:
+            data = json.loads(r.read().decode())
+    except Exception as e:
+        return jsonify({'error': f'geocoding failed: {e}'}), 502
+    return jsonify([
+        {'address': d.get('display_name', ''),
+         'lat': float(d['lat']), 'lng': float(d['lon'])}
+        for d in data if d.get('lat') and d.get('lon')
+    ])
+
+
 @app.route('/api/stats')
 def get_stats():
     conn = get_db()
@@ -644,5 +881,5 @@ if __name__ == '__main__':
                         default=int(__import__('os').environ.get('PORT', 8080)))
     args = parser.parse_args()
     init_db()
-    print(f'\n\033[1;33m 🗒️  Logger\033[0m is running → \033[4mhttp://localhost:{args.port}\033[0m\n')
+    print(f'\n\033[1;33m 🗒️  Logger\033[0m [{os.path.basename(DB_PATH)}] is running → \033[4mhttp://localhost:{args.port}\033[0m\n')
     app.run(debug=True, port=args.port)

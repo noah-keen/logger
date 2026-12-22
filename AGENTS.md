@@ -15,6 +15,7 @@ single-page frontend.
 | `migrate.py` | One-time Excel → SQLite importer for historical data |
 | `tests/test_api.py` | Python (pytest) — API contract tests |
 | `tests/test_placeholder.js` | Node — log textarea placeholder text logic |
+| `tests/test_map_arc.js` | Node — map arc geometry + home chronology helpers |
 | `tests/test_show_empty.js` | Node — show-empty-days / phase coverage logic |
 | `tests/run_tests.sh` | Canonical test runner (JS syntax check + node + pytest) |
 | `tests/conftest.py` | Shared pytest fixtures (db_path, client) |
@@ -24,9 +25,32 @@ single-page frontend.
 
 ```bash
 bash setup.sh          # first-time: install deps + install pre-push test hook
-python3 app.py         # start server on port 8080
+python3 app.py         # start server on port 8080 (uses logger.db)
 bash tests/run_tests.sh  # run the full test suite
 pytest                 # run Python tests only (uses pytest.ini defaults)
+```
+
+## Two servers: prod and test
+
+Same code, two databases, two ports.  Both run as launchd agents (KeepAlive,
+RunAtLoad) off this same directory, so any code change hits both after a
+restart — Flask's reloader usually handles that on its own.
+
+| | Prod | Test |
+|---|---|---|
+| URL | http://localhost:8080 | http://localhost:8081 |
+| DB | `logger_prod.db` (real data, gitignored) | `logger.db` (seeded test data, tracked) |
+| launchd label | `com.noahkeen.logger` | `com.noahkeen.logger.test` |
+| Log | `logger_prod.log` | `logger_test.log` |
+| Browser tab | "Logger" | "TEST — Logger" |
+
+`DB_PATH` comes from the `LOGGER_DB` env var (default `logger.db`); port comes
+from `PORT` or `--port`.  Seed scripts and tests hit `logger.db` / temp DBs
+only — **never point them at `logger_prod.db`.**
+
+```bash
+LOGGER_DB=logger_prod.db PORT=8080 python3 app.py   # run prod by hand
+launchctl kickstart -k gui/$UID/com.noahkeen.logger  # restart prod agent
 ```
 
 ## Data model
@@ -56,6 +80,28 @@ pytest                 # run Python tests only (uses pytest.ini defaults)
 | start_date | TEXT | YYYY-MM-DD, required |
 | end_date | TEXT | YYYY-MM-DD, optional (null = ongoing) |
 | color | TEXT | Hex colour, defaults to #5B7FA6 |
+
+**people / places** tables — the Map view.
+
+| people | Type | Notes |
+|--------|------|-------|
+| id | INTEGER PK | Auto-increment |
+| name | TEXT | Display name |
+| color | TEXT | Hex colour; the person's pins and yarn lines |
+
+| places | Type | Notes |
+|--------|------|-------|
+| id | INTEGER PK | Auto-increment |
+| person_id | INTEGER | FK → people.id; deleting a person deletes their places |
+| label | TEXT | Optional nickname ("The Brooklyn apartment") |
+| address | TEXT | Geocoder's formatted address |
+| lat / lng | REAL | Validated to ±90 / ±180 |
+| start_date | TEXT | YYYY-MM-DD, required — the move-in date |
+| end_date | TEXT | Optional.  **NULL means "until the next home starts"** |
+| kind | TEXT | `home` or `trip`.  Only `home` rows get pins and yarn lines |
+
+`init_db()` seeds a single person named `Me` when the table is empty, the
+same way it seeds the `College` phase.
 
 ## CONTENT_FILTER — single source of truth for "non-empty day"
 
@@ -120,15 +166,69 @@ show-empty toggle.  This is documented and tested in `TestGerdField`.  If you
 implement gerd in the UI, also add it to `CONTENT_FILTER` and update
 `_entryIsEmpty` / `_entryHasContent` in the frontend.
 
+## Map view
+
+A sixth view mode (`setViewMode('map')`) showing where each person has lived,
+as pins labelled with the place's name and joined by a bowed "yarn" line in
+the person's colour.
+
+- **Leaflet + OpenStreetMap**, no API key and no billing account.  The library
+  is lazy-loaded from unpkg the first time the tab is opened, so every other
+  view still works offline; a load failure renders a message instead of
+  throwing.
+- **Geocoding** goes through `GET /api/geocode?q=`, which proxies OpenStreetMap
+  Nominatim.  The proxy exists so we can send the User-Agent their usage policy
+  requires, and it self-throttles to 1 request/second.  It uses certifi's CA
+  bundle — macOS python.org builds ship no CA store and TLS verification fails
+  without it.
+- **`end_date` is derived, not required.**  `_mpChrono()` sorts a person's homes
+  by `start_date`, numbers them, and fills `effective_end` from the next home's
+  start.  Anything reading a stay's date range must go through it.
+- **`_mpArc()`** builds the connector as a quadratic bezier bowed perpendicular
+  to the chord.
+- **The map always renders one date**, `_mpDate` (today until the scrubber
+  moves).  `_mpSnapshot(people, places, date)` returns one pin per distinct
+  address anyone had reached by then; `_mpMoves()` returns the moves that have
+  already happened.  Homes sharing coordinates share a pin, whether that is one
+  person who moved back or two people who moved in together — the pin is filled
+  with one colour stripe per person living there right now, and none at all
+  once everyone has moved out.
+- **Pin names de-collide in screen space.**  `_mpPickLabels()` walks the name
+  chips lived-in-first, then top to bottom, and returns the ones that would
+  land on a chip already kept; `_mpDeclutter()` hides those with
+  `visibility` (not `display`, so the boxes stay measurable) and re-runs on
+  `zoomend`.  A crowded-out name comes back on hover, via `riseOnHover`.
+- All five helpers are pure and are extracted out of `index.html` by
+  `tests/test_map_arc.js`, so that test cannot drift from the shipped code.
+- **Timeline scrubber** (`_mpTl*`): play/pause, a day-resolution range input
+  from the first logged `start_date` to today, and three speeds in years per
+  second.  Playback advances the date every frame but `_mpRenderMap()` compares
+  a signature first and repaints only when the world actually changed —
+  repainting otherwise would restart every animation mid-flight.
+- New yarn is drawn on with a `stroke-dashoffset` transition (`_mpPullYarn`),
+  and a pin that gains a second resident bounces (`_mpCelebrate`).  Both are
+  driven off "was this on the map at the previous repaint?", so scrubbing
+  backwards and forwards replays them.
+- Hiding a person re-renders rather than toggling a Leaflet layer, because a
+  shared pin has no single owning person.
+- Pin popups call `GET /api/entries/count?start=&end=`, which uses
+  `CONTENT_FILTER` — do not add a second inline content check.
+- Jumping to the timeline sets `_mvReturnTarget` and switches mode, reusing the
+  month/year path.  `resetFeed()` only scrolls within the already-loaded window,
+  so it cannot reach a date years in the past.
+- Leaflet's stylesheet is appended to `<head>` *after* the page's own `<style>`,
+  so the popup/pin overrides are scoped to `#mp-map` to win on specificity.
+
 ## Tests
 
 The test suite has three layers:
 
 1. **JS syntax check** — `node --check` on the embedded `<script>` block in
    `templates/index.html`.
-2. **Node unit tests** — `test_placeholder.js`, `test_show_empty.js`: test
+2. **Node unit tests** — `test_placeholder.js`, `test_show_empty.js`,
+   `test_map_arc.js`: test
    pure JS helpers extracted from the frontend.
-3. **Pytest API tests** — `tests/test_api.py`: 88 tests covering every route,
+3. **Pytest API tests** — `tests/test_api.py`: 117 tests covering every route,
    edge case, and regression.  Each test class has a docstring explaining
    *what* was broken and *why* the fix is correct.
 
