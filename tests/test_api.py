@@ -609,20 +609,12 @@ class TestPhasesCRUD:
     """Phases mark named life periods (e.g. College, Job) that appear as coloured
     vertical banners alongside the feed.
 
-    The DB is seeded with a 'College' phase on init_db.  All CRUD routes must
-    work correctly and the list must always be sorted by start_date ASC."""
+    All CRUD routes must work correctly and the list must always be sorted by
+    start_date ASC."""
 
-    def test_seeded_college_phase_exists(self, client):
-        r = client.get("/api/phases")
-        names = [p["name"] for p in r.json]
-        assert "College" in names, "init_db must seed a College phase"
-
-    def test_seeded_college_phase_fields(self, client):
-        r = client.get("/api/phases")
-        college = next(p for p in r.json if p["name"] == "College")
-        assert college["start_date"] == "2012-09-08"
-        assert college["end_date"]   == "2016-08-01"
-        assert college["color"]      == "#5B7FA6"
+    def test_new_journal_has_no_phases(self, client):
+        """Phases are personal; a new journal must not start with someone else's."""
+        assert client.get("/api/phases").json == []
 
     def test_create_phase_minimal(self, client):
         """POST with only name + start_date (no end_date, no color) must succeed."""
