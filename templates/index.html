@@ -418,7 +418,10 @@
     [data-theme=dark] #mp-map { background: #10171A; }
     #mp-timeline { display: flex; align-items: center; gap: 14px; flex-shrink: 0; padding: 26px 16px 11px; border-top: 1px solid var(--border2); }
     #mp-tl-track { flex: 1; min-width: 0; position: relative; }
-    #mp-tl-range { display: block; width: 100%; accent-color: var(--accent); cursor: pointer; }
+    /* Drawn here because the native one all but disappears in Safari's dark theme. */
+    #mp-tl-range { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 16px; margin: 0; background: none; cursor: pointer; }
+    #mp-tl-range::-webkit-slider-runnable-track { height: 5px; border-radius: 3px; background: linear-gradient(to right, var(--accent) var(--at, 100%), var(--border2) var(--at, 100%)); }
+    #mp-tl-range::-webkit-slider-thumb { -webkit-appearance: none; width: 15px; height: 15px; margin-top: -5px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--bg); }
     .mp-tl-date { position: absolute; bottom: 100%; margin-bottom: 1px; transform: translateX(-50%); pointer-events: none; font-size: 13px; font-weight: 600; color: var(--text2); white-space: nowrap; font-feature-settings: 'lnum', 'tnum'; }
     .mp-tl-btn { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--border2); background: var(--card); display: grid; place-items: center; }
     .mp-tl-btn:hover { border-color: var(--accent); color: var(--accent-ink); }
@@ -2568,6 +2571,7 @@ const App = {
     const idx = Math.round(this._mpDayIdx), lbl = $('mp-tl-date'), f = idx / (this._mpTlDays || 1);
     this._mpDate = this._dateAdd(this._mpTlStart, idx);
     $('mp-tl-range').value = idx;
+    $('mp-tl-range').style.setProperty('--at', (this._mpTlDays ? idx / this._mpTlDays * 100 : 100) + '%');
     $('mp-tl-range').setAttribute('aria-valuetext', this.fmtLong(this._mpDate));
     lbl.textContent = this._mpDate >= this._mpTlEnd ? 'Today' : this.fmtShort(this._mpDate);
     lbl.style.left = `calc(${f * 100}% + ${(0.5 - f) * 16}px)`;
