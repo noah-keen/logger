@@ -23,6 +23,7 @@
     /* ── Palette ─────────────────────────────────────────────────── */
     :root {
       color-scheme: light;
+      --rest: color-mix(in oklab, var(--text) 9%, var(--bg));      /* recorded, but not this */
       --bg: #F3EEE4;  --bg2: #EAE3D5;  --card: #FDFAF3;  --field: #F6F1E6;
       --text: #1F170C;  --text2: #55493A;  --muted: #6F6353;
       --border: #DCD2BE;  --border2: #B9A88E;
@@ -1503,7 +1504,7 @@ const App = {
         <div class="seg"><button aria-label="Previous year" onclick="App._yvStep(-1)">‹</button><button onclick="App._yv = null; App._renderYearView()">This year</button><button aria-label="Next year" onclick="App._yvStep(1)">›</button></div></div>
       <p class="lede">${possible ? `${recorded.toLocaleString('en-US')} of ${plural(possible, 'day')} recorded${act ? `. <b>${this._esc(act.name)}</b> on ${plural(hits, 'of them', 'of them')}. <button class="link" style="font:600 13.5px Raleway" onclick="App.openActivity(${only})">Its history</button>` : '.'}` : 'Nothing recorded in this year.'}</p>
       <div class="legend">${act ? `<span><i class="yv-day l3" style="--hc:${act.color || 'var(--accent)'}"></i>${this._esc(act.name)}</span>`
-        : '<span><i class="yv-day l1"></i><i class="yv-day l2"></i><i class="yv-day l3"></i><i class="yv-day l4"></i>Fuller days are darker</span><span><i class="yv-day quiet"></i>Quiet day</span>'}<span><i class="yv-day">8</i>Not recorded${act ? ', or without it' : ''}</span></div>
+        : '<span><i class="yv-day l1"></i><i class="yv-day l2"></i><i class="yv-day l3"></i><i class="yv-day l4"></i>Less to more</span><span><i class="yv-day quiet"></i>Quiet day</span>'}<span><i class="yv-day">8</i>Not recorded${act ? ', or without it' : ''}</span></div>
       <div class="yv-grid"${act?.color ? ` style="--hc:color-mix(in oklab, ${act.color}, white var(--cat-mix))"` : ''}>${html}</div></div>`;
     $('view-year').scrollTop = st;
   },
@@ -1845,7 +1846,7 @@ const App = {
       for (let i = 0; i <= last; i++) {
         const d = this._dateAdd(`${y}-01-01`, i); if (d > today) break;
         const on = days.get(d), k = i + lead, x = Math.floor(k / 7) * cell, yy = (k % 7) * cell; if (on) n++;
-        s += `<rect x="${x.toFixed(1)}" y="${yy.toFixed(1)}" width="${(cell - 2).toFixed(1)}" height="${(cell - 2).toFixed(1)}" rx="2" ${on ? `style="fill:${c}"` : tracked.has(d) ? 'fill="var(--bg2)"' : 'fill="none" stroke="var(--border)" stroke-width=".7"'} data-day="${d}" data-tip="${this.fmtLong(d)}${on ? (on[1] > 1 ? `\n${on[1]} times` : '') + (on[2] ? '\n' + this.fmtMinutes(on[2]) : '') : tracked.has(d) ? '\nRecorded, without this' : '\nNot recorded'}" style="cursor:pointer"/>`.replace(/style="fill:([^"]+)"(.*)style="cursor:pointer"/, 'style="fill:$1;cursor:pointer"$2');
+        s += `<rect x="${x.toFixed(1)}" y="${yy.toFixed(1)}" width="${(cell - 2).toFixed(1)}" height="${(cell - 2).toFixed(1)}" rx="2" ${on ? `style="fill:${c}"` : tracked.has(d) ? 'style="fill:var(--rest)"' : 'fill="none" stroke="var(--border)" stroke-width=".7"'} data-day="${d}" data-tip="${this.fmtLong(d)}${on ? (on[1] > 1 ? `\n${on[1]} times` : '') + (on[2] ? '\n' + this.fmtMinutes(on[2]) : '') : tracked.has(d) ? '\nRecorded, without this' : '\nNot recorded'}" style="cursor:pointer"/>`.replace(/style="fill:([^"]+)"(.*)style="cursor:pointer"/, 'style="fill:$1;cursor:pointer"$2');
       }
       strips += `<b>${y}</b><svg class="chart" width="${W - 54}" height="${cell * 7}" viewBox="0 0 ${W - 54} ${cell * 7}" role="img" aria-label="${y}: ${plural(n, 'day')}">${s}</svg>`;
     }
@@ -1858,7 +1859,7 @@ const App = {
         <div><dt>Longest run</dt><dd>${plural(h.run.days, 'day')}</dd><dd>${h.run.days > 1 ? `${this.fmtShort(h.run.start)} to ${this.fmtShort(h.run.end)}` : 'never two days in a row'}${h.current_run > 1 ? `<br>now on ${h.current_run} in a row` : ''}</dd></div>
         ${h.gap ? `<div><dt>Longest time away</dt><dd>${plural(h.gap.days, 'day')}</dd><dd>${this.fmtShort(h.gap.after)} to ${this.fmtShort(h.gap.before)}${h.gap.untracked ? `<br>${h.gap.untracked === h.gap.days ? 'none' : plural(h.gap.untracked, 'day')} of it ${h.gap.untracked === h.gap.days ? 'was' : 'not'} recorded` : ''}</dd></div>` : ''}
         ${h.timed ? `<div><dt>Time noted</dt><dd>${this.fmtMinutes(h.minutes)}</dd><dd>on ${h.timed} of ${plural(h.times, 'entry', 'entries')}<br>about ${this.fmtMinutes(Math.round(h.minutes / h.timed))} each</dd></div>` : ''}</dl>
-      <h2>Every day</h2><div class="legend" style="margin:8px 0 0"><span><i class="yv-day" style="background:${c};border-radius:2px"></i>${this._esc(a.name)}</span><span><i class="yv-day" style="background:var(--bg2);border-radius:2px"></i>Recorded, without it</span><span><i class="yv-day" style="border:1px solid var(--border);border-radius:2px"></i>Not recorded</span></div><div class="hm">${strips}</div>
+      <h2>Every day</h2><div class="legend" style="margin:8px 0 0"><span><i class="yv-day" style="background:${c};border-radius:2px"></i>${this._esc(a.name)}</span><span><i class="yv-day" style="background:var(--rest);border-radius:2px"></i>Recorded, without it</span><span><i class="yv-day" style="border:1px solid var(--border);border-radius:2px"></i>Not recorded</span></div><div class="hm">${strips}</div>
       <div class="two"><div><h2>By day of the week</h2><p class="sub">Share of recorded days since the first time.</p><div style="margin-top:12px;--c:${a.color || 'var(--border2)'}">${dowOrder.map(i => { const v = h.tracked_dow[i] ? h.dow[i] / h.tracked_dow[i] : 0; return `<button class="hbar" onclick="App.showResults({ activity: ${a.id}, dow: ${i}, title: App._acts.find(x => x.id === ${a.id})?.name + ' on ${DAYS[i]}s' })" data-tip="${h.dow[i]} of ${plural(h.tracked_dow[i], 'recorded ' + DAYS[i])}"><span>${DAYS[i]}</span><i style="width:${(v / dowMax * 100).toFixed(1)}%"></i><span class="num">${Math.round(v * 100)}%</span></button>`; }).join('')}</div></div>
         ${h.together.length ? `<div><h2>Often on the same day</h2><p class="sub">Out of ${plural(h.days.length, 'day')} with ${this._esc(a.name)}.</p><div style="margin-top:12px">${h.together.map(t => `<button class="hbar" style="--c:${t.color || 'var(--border2)'};grid-template-columns:140px 1fr 44px" onclick="App.openActivity(${t.id})"><span>${this._esc(t.name)}</span><i style="width:${(t.days / h.days.length * 100).toFixed(1)}%"></i><span class="num">${t.days}</span></button>`).join('')}</div></div>` : ''}</div>
       ${h.notes.length ? `<h2>Notes</h2><ul class="note-list">${h.notes.map(n => `<li><button class="link" onclick="App.openDay('${n.date}')">${this.fmtShort(n.date)}</button><em>${this._esc(n.note)}</em></li>`).join('')}</ul>` : ''}`}</div>`;
