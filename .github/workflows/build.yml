@@ -1,9 +1,17 @@
-# Tests, then builds and tries out the Mac and Windows apps.  Started by hand
-# from the Actions tab; results are attached to the run.  Publishes nothing.
+# Tests, then builds and tries out the Mac and Windows apps.  Runs when a
+# release/ branch is pushed, or by hand from the Actions tab (GitHub offers that
+# only once this file is on the default branch).  Results are attached to the
+# run.  Publishes nothing.
 name: Build apps
 
 on:
   workflow_dispatch:
+  push:
+    branches: ['release/**']
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read

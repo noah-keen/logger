@@ -82,7 +82,7 @@ bash packaging/build_mac.sh                                             # .dmg; 
 powershell -ExecutionPolicy Bypass -File packaging\build_windows.ps1    # .zip and installer; needs Inno Setup 6
 ```
 
-The **Build apps** workflow does both on GitHub's own macOS and Windows machines. Start it from the Actions tab. It runs the tests, builds, installs the result, drives it through a self-test, and attaches the files to the run. It publishes nothing.
+The **Build apps** workflow does both on GitHub's own macOS and Windows machines. It starts when a `release/` branch is pushed, or from the Actions tab once it is on the default branch. It runs the tests, builds, installs the result, drives it through a self-test, and attaches the files to the run. It publishes nothing.
 
 ### How it is put together
 

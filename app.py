@@ -323,7 +323,7 @@ def _counts(conn):
 
 def write_backup(target, source=None):
     """Write a verified backup of `source` (default: the open journal) to `target`."""
-    with tempfile.TemporaryDirectory() as tmp:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         copy = os.path.join(tmp, 'logger.db')
         src, dst = _connect(source or _DEMO['path'] or DB_PATH), _connect(copy)
         try:
@@ -2164,7 +2164,7 @@ def write_download(kind, target):
 
 @app.route('/api/download/<any(backup, csv):kind>')
 def download(kind):
-    with tempfile.TemporaryDirectory() as tmp:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         path = os.path.join(tmp, 'out.zip')
         write_download(kind, path)
         with open(path, 'rb') as fh:
@@ -2458,7 +2458,7 @@ def inspect_data():
         return jsonify({'error': 'No file was chosen.'}), 400
     for old in list(_STAGED):
         _STAGED.pop(old)['dir'].cleanup()
-    work = tempfile.TemporaryDirectory()
+    work = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
     path = os.path.join(work.name, 'upload')
     f.save(path)
     token = uuid.uuid4().hex
@@ -2524,7 +2524,7 @@ def recover():
     if _PROBLEM['kind'] != 'damaged':
         return jsonify({'error': 'Nothing needs repairing.'}), 409
     name = _body().get('backup')
-    with tempfile.TemporaryDirectory() as work:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as work:
         clean = None
         if name:
             if name not in {b['name'] for b in list_backups()}:

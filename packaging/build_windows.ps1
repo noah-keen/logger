@@ -23,7 +23,8 @@ $iscc = @((Get-Command iscc -ErrorAction SilentlyContinue).Source, "${env:Progra
 if ($iscc) { & $iscc /Q "/DAppVersion=$version" packaging\logger.iss; Must }
 else { Write-Warning 'Inno Setup 6 was not found, so no installer was made.' }
 
-Get-ChildItem dist -File -Include *.zip, *.exe -Recurse -Depth 0 | ForEach-Object {
+Get-ChildItem dist\*.zip, dist\*.exe | ForEach-Object {
   $line = '{0}  {1}' -f (Get-FileHash $_ -Algorithm SHA256).Hash.ToLower(), $_.Name
-  $line; Set-Content "$($_.FullName).sha256" $line
+  $line
+  [IO.File]::WriteAllText("$($_.FullName).sha256", "$line`n")
 }
