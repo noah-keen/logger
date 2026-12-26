@@ -29,6 +29,8 @@ Logger never guesses. A day you didn't record is shown as unknown, not as a day 
 
 ## Install
 
+Download the file for your computer from the [latest release](https://github.com/noah-keen/logger/releases/latest).
+
 ### macOS 13 or later, Apple silicon or Intel
 
 1. Open `Logger-1.0.0-macOS-universal.dmg` and drag Logger to Applications.
