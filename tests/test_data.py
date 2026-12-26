@@ -780,6 +780,12 @@ class TestDemoIsolation:
         assert a == demo.generate(TODAY)
         assert a["days"][-1]["date"] == TODAY and len(a["days"]) > 1200
 
+    def test_demo_always_has_an_open_today(self):
+        """Whether today was skipped or quiet used to depend on the date the demo was opened."""
+        for end in (date(2026, 12, 1) + timedelta(days=i) for i in range(60)):
+            last = demo.generate(end)["days"][-1]
+            assert last["date"] == end and not last["quiet"], end
+
 
 class TestGuards:
     def test_foreign_host_and_origin_are_refused(self, client):

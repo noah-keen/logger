@@ -233,10 +233,10 @@ def generate(end):
         t = (d - start).days / 365.25
         energy = min(1.35, max(.6, energy + rng.uniform(-.13, .13) + (1 - energy) * .12))
         skipped = d in gaps or rng.random() < (.10 if t < 1 else .045)
-        if skipped and d != end - timedelta(days=1):
+        if skipped and d < end - timedelta(days=1):          # yesterday and today are always there
             d += timedelta(days=1)
             continue
-        if d not in away and d not in sick and rng.random() < .014:
+        if d != end and d not in away and d not in sick and rng.random() < .014:
             days.append({'date': d, 'log': rng.choice(QUIET_NOTES), 'quiet': 1})
             d += timedelta(days=1)
             continue

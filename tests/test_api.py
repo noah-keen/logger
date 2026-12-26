@@ -558,7 +558,7 @@ class TestPatternSearchSpansTime:
     def test_no_today_cap_applied_to_pattern_search(self, client, db_path):
         """With no cursor, forward scan from earliest entry must cross today and
         include future matching dates — the date<=today cap must NOT apply."""
-        insert_entry(db_path, "2025-11-15", log="past november")
+        insert_entry(db_path, f"{date.today().year - 1}-11-15", log="past november")
         r = client.get("/api/entries?q=november&show_empty=1&limit=62")
         dates = [e["date"] for e in r.json["entries"]]
         assert all(d[5:7] == "11" for d in dates), "All results must be in November"
