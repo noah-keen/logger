@@ -110,4 +110,4 @@ A few decisions worth knowing:
 
 Lora, Raleway and Great Vibes are under the SIL Open Font License. Leaflet is under BSD 2-Clause. The offline map and town list come from Natural Earth, in the public domain. The full list is in [THIRD-PARTY.txt](static/licenses/THIRD-PARTY.txt) and in the app under **Settings › Fonts, maps and licenses**.
 
-Logger itself has no license yet. Until one is added, all rights are reserved by Sephonia Studios.
+Logger itself is under the [MIT License](LICENSE).
